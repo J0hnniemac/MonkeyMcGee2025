@@ -1,0 +1,1274 @@
+# file opened: tracks/track1/AudioData.asm
+   1  0000                  device zxspectrum48
+   2  0000                  org $C000
+   3  C000
+   4  C000              Start
+   5  C000
+   6  C000              PT3Player  INCLUDE "VT1-mfx.asm"
+# file opened: tracks/track1/VT1-mfx.asm
+   1+ C000              ;	device zxspectrum48
+   2+ C000              ;	org $8000
+   3+ C000
+   4+ C000
+   5+ C000              ;Vortex Tracker II v1.0 PT3 player for ZX Spectrum
+   6+ C000              ;(c)2004,2007 S.V.Bulba <vorobey@mail.khstu.ru>
+   7+ C000              ;http://bulba.untergrund.net (http://bulba.at.kz)
+   8+ C000
+   9+ C000              ;mFX edition by Intense
+  10+ C000              ;WARNING: uses shadow registers HL',DE',BC' for stack output!
+  11+ C000              ;Uncomment the 'LD HL,0x2758' line if used alongside BASIC
+  12+ C000
+  13+ C000              ;Release number
+  14+ C000              Release EQU "7"
+  15+ C000
+  16+ C000              ;Features
+  17+ C000              ;--------
+  18+ C000              ;-Can be compiled at any address (i.e. no need rounding ORG
+  19+ C000              ; address).
+  20+ C000              ;-Variables (VARS) can be located at any address (not only after
+  21+ C000              ;code block).
+  22+ C000              ;-INIT subroutine detects module version and rightly generates
+  23+ C000              ; both note and volume tables outside of code block (in VARS).
+  24+ C000              ;-Two portamento (spc. command 3xxx) algorithms (depending of
+  25+ C000              ; module version).
+  26+ C000              ;-New 1.XX and 2.XX special command behaviour (only for PT v3.7
+  27+ C000              ; and higher).
+  28+ C000              ;-Any Tempo value are accepted (including Tempo=1 and Tempo=2).
+  29+ C000              ;-Fully compatible with Ay_Emul PT3 player codes.
+  30+ C000              ;-See also notes at the end of this source code.
+  31+ C000
+  32+ C000              ;Limitations
+  33+ C000              ;-----------
+  34+ C000              ;-Can run in RAM only (self-modified code is used).
+  35+ C000
+  36+ C000              ;Warning!!! PLAY subroutine can crash if no module are loaded
+  37+ C000              ;into RAM or INIT subroutine was not called before.
+  38+ C000
+  39+ C000              ;Call MUTE or INIT one more time to mute sound after stopping
+  40+ C000              ;playing
+  41+ C000
+  42+ C000
+  43+ C000              ;Test codes (commented)
+  44+ C000              ;	CALL START
+  45+ C000              ;	EI
+  46+ C000              ;_LP	HALT
+  47+ C000              ;	CALL START+5
+  48+ C000              ;	XOR A
+  49+ C000              ;	IN A,(0xFE)
+  50+ C000              ;	CPL
+  51+ C000              ;	AND 15
+  52+ C000              ;	JR Z,_LP
+  53+ C000              ;	JR START+8
+  54+ C000
+  55+ C000              TonA	EQU 0
+  56+ C000              TonB	EQU 2
+  57+ C000              TonC	EQU 4
+  58+ C000              Noise	EQU 6
+  59+ C000              Mixer	EQU 7
+  60+ C000              AmplA	EQU 8
+  61+ C000              AmplB	EQU 9
+  62+ C000              AmplC	EQU 10
+  63+ C000              Env	EQU 11
+  64+ C000              EnvTp	EQU 13
+  65+ C000
+  66+ C000              ;Entry and other points
+  67+ C000              ;START initialization
+  68+ C000              ;START+3 initialization with module address in HL
+  69+ C000              ;START+5 play one quark
+  70+ C000              ;START+8 mute
+  71+ C000              ;START+10 setup and status flags
+  72+ C000              ;START+11 pointer to current position value in PT3 module;
+  73+ C000              ;After INIT (START+11) points to Postion0-1 (optimization)
+  74+ C000
+  75+ C000              START
+  76+ C000 21 93 C8     	LD HL,MDLADDR
+  77+ C003 18 3A        	JR INIT
+  78+ C005 C3 B9 C4     	JP PLAY
+  79+ C008 18 29        	JR MUTE
+  80+ C00A 00           SETUP	DB 0 ;set bit0 to 1, if you want to play without looping
+  81+ C00B              	     ;bit7 is set each time, when loop point is passed
+  82+ C00B              	     ;(Hikaru) Set BIT 1 before calling START+5 to push the AY register data
+  83+ C00B              	     ;         for the current frame into the stack.
+  84+ C00B              	     ;         Note that BIT 1 resets automatically at exit
+  85+ C00B 00 00        CrPsPtr	DW 0
+  86+ C00D
+  87+ C00D              ;Identifier
+  88+ C00D 3D 56 54 49  	DB "=VTII PT3 Player r.",Release,"="
+  88+ C011 49 20 50 54
+  88+ C015 33 20 50 6C
+  88+ C019 61 79 65 72
+  88+ C01D 20 72 2E 37
+  88+ C021 3D
+  89+ C022
+  90+ C022 21 0A C0     CHECKLP	LD HL,SETUP
+  91+ C025 CB FE        	SET 7,(HL)
+  92+ C027 CB 46        	BIT 0,(HL)
+  93+ C029 C8           	RET Z
+  94+ C02A E1           	POP HL
+  95+ C02B 21 CD C6     	LD HL,DelyCnt
+  96+ C02E 34           	INC (HL)
+  97+ C02F 21 91 C6     	LD HL,ChanA+CHP_NtSkCn
+  98+ C032 34           	INC (HL)
+  99+ C033 AF           MUTE	XOR A
+ 100+ C034 67           	LD H,A
+ 101+ C035 6F           	LD L,A
+ 102+ C036 32 DB C6     	LD (AYREGS+AmplA),A
+ 103+ C039 22 DC C6     	LD (AYREGS+AmplB),HL
+ 104+ C03C C3 AB C5     	JP ROUT_A0
+ 105+ C03F
+ 106+ C03F              INIT
+ 107+ C03F              ;HL - AddressOfModule
+ 108+ C03F
+ 109+ C03F 22 A8 C1     	LD (MODADDR),HL
+ 110+ C042 22 3E C3     	LD (MDADDR2),HL
+ 111+ C045 E5           	PUSH HL
+ 112+ C046 11 64 00     	LD DE,100
+ 113+ C049 19           	ADD HL,DE
+ 114+ C04A 7E           	LD A,(HL)
+ 115+ C04B 32 45 C5     	LD (Delay),A
+ 116+ C04E E5           	PUSH HL
+ 117+ C04F DD E1        	POP IX
+ 118+ C051 19           	ADD HL,DE
+ 119+ C052 22 0B C0     	LD (CrPsPtr),HL
+ 120+ C055 DD 5E 02     	LD E,(IX+102-100)
+ 121+ C058 19           	ADD HL,DE
+ 122+ C059 23           	INC HL
+ 123+ C05A 22 E7 C4     	LD (LPosPtr),HL
+ 124+ C05D D1           	POP DE
+ 125+ C05E DD 6E 03     	LD L,(IX+103-100)
+ 126+ C061 DD 66 04     	LD H,(IX+104-100)
+ 127+ C064 19           	ADD HL,DE
+ 128+ C065 22 F4 C4     	LD (PatsPtr),HL
+ 129+ C068 21 A9 00     	LD HL,169
+ 130+ C06B 19           	ADD HL,DE
+ 131+ C06C 22 37 C3     	LD (OrnPtrs),HL
+ 132+ C06F 21 69 00     	LD HL,105
+ 133+ C072 19           	ADD HL,DE
+ 134+ C073 22 A1 C1     	LD (SamPtrs),HL
+ 135+ C076 21 0A C0     	LD HL,SETUP
+ 136+ C079 CB BE        	RES 7,(HL)
+ 137+ C07B
+ 138+ C07B              ;note table data depacker
+ 139+ C07B 11 41 C6     	LD DE,T_PACK
+ 140+ C07E 01 44 C7     	LD BC,T1_+(2*49)-1
+ 141+ C081 1A           TP_0	LD A,(DE)
+ 142+ C082 13           	INC DE
+ 143+ C083 FE 1E        	CP 15*2
+ 144+ C085 30 06        	JR NC,TP_1
+ 145+ C087 67           	LD H,A
+ 146+ C088 1A           	LD A,(DE)
+ 147+ C089 6F           	LD L,A
+ 148+ C08A 13           	INC DE
+ 149+ C08B 18 07        	JR TP_2
+ 150+ C08D D5           TP_1	PUSH DE
+ 151+ C08E 16 00        	LD D,0
+ 152+ C090 5F           	LD E,A
+ 153+ C091 19           	ADD HL,DE
+ 154+ C092 19           	ADD HL,DE
+ 155+ C093 D1           	POP DE
+ 156+ C094 7C           TP_2	LD A,H
+ 157+ C095 02           	LD (BC),A
+ 158+ C096 0B           	DEC BC
+ 159+ C097 7D           	LD A,L
+ 160+ C098 02           	LD (BC),A
+ 161+ C099 0B           	DEC BC
+ 162+ C09A D6 F0        	SUB 0xF0 ;#F8*2
+ 163+ C09C 20 E3        	JR NZ,TP_0
+ 164+ C09E
+ 165+ C09E 21 76 C6     	LD HL,VARS
+ 166+ C0A1 77           	LD (HL),A
+ 167+ C0A2 11 77 C6     	LD DE,VARS+1
+ 168+ C0A5 01 6C 00     	LD BC,VAR0END-VARS-1
+ 169+ C0A8
+ 170+ C0A8 ED B0        	LDIR
+ 171+ C0AA 3C           	INC A
+ 172+ C0AB 32 CD C6     	LD (DelyCnt),A
+ 173+ C0AE 21 01 F0     	LD HL,0xF001 ;H - CHP_Volume, L - CHP_NtSkCn
+ 174+ C0B1 22 91 C6     	LD (ChanA+CHP_NtSkCn),HL
+ 175+ C0B4 22 AE C6     	LD (ChanB+CHP_NtSkCn),HL
+ 176+ C0B7 22 CB C6     	LD (ChanC+CHP_NtSkCn),HL
+ 177+ C0BA
+ 178+ C0BA 21 3D C6     	LD HL,EMPTYSAMORN
+ 179+ C0BD 22 D1 C4     	LD (AdInPtA),HL ;ptr to zero
+ 180+ C0C0 22 83 C6     	LD (ChanA+CHP_OrnPtr),HL ;ornament 0 is "0,1,0"
+ 181+ C0C3 22 A0 C6     	LD (ChanB+CHP_OrnPtr),HL ;in all versions from
+ 182+ C0C6 22 BD C6     	LD (ChanC+CHP_OrnPtr),HL ;3.xx to 3.6x and VTII
+ 183+ C0C9
+ 184+ C0C9 22 85 C6     	LD (ChanA+CHP_SamPtr),HL ;S1 There is no default
+ 185+ C0CC 22 A2 C6     	LD (ChanB+CHP_SamPtr),HL ;S2 sample in PT3, so, you
+ 186+ C0CF 22 BF C6     	LD (ChanC+CHP_SamPtr),HL ;S3 can comment S1,2,3; see
+ 187+ C0D2              				    ;also EMPTYSAMORN comment
+ 188+ C0D2
+ 189+ C0D2 DD 7E A9     	LD A,(IX+13-100) ;EXTRACT VERSION NUMBER
+ 190+ C0D5 D6 30        	SUB 0x30
+ 191+ C0D7 38 04        	JR C,L20
+ 192+ C0D9 FE 0A        	CP 10
+ 193+ C0DB 38 02        	JR C,L21
+ 194+ C0DD 3E 06        L20	LD A,6
+ 195+ C0DF 32 8D C2     L21	LD (Version),A
+ 196+ C0E2 F5           	PUSH AF
+ 197+ C0E3 FE 04        	CP 4
+ 198+ C0E5 DD 7E FF     	LD A,(IX+99-100) ;TONE TABLE NUMBER
+ 199+ C0E8 17           	RLA
+ 200+ C0E9 E6 07        	AND 7
+ 201+ C0EB
+ 202+ C0EB              ;NoteTableCreator (c) Ivan Roshin
+ 203+ C0EB              ;A - NoteTableNumber*2+VersionForNoteTable
+ 204+ C0EB              ;(xx1b - 3.xx..3.4r, xx0b - 3.4x..3.6x..VTII1.0)
+ 205+ C0EB
+ 206+ C0EB 21 ED C5     	LD HL,NT_DATA
+ 207+ C0EE D5           	PUSH DE
+ 208+ C0EF 50           	LD D,B
+ 209+ C0F0 87           	ADD A,A
+ 210+ C0F1 5F           	LD E,A
+ 211+ C0F2 19           	ADD HL,DE
+ 212+ C0F3 5E           	LD E,(HL)
+ 213+ C0F4 23           	INC HL
+ 214+ C0F5 CB 3B        	SRL E
+ 215+ C0F7 9F           	SBC A,A
+ 216+ C0F8 E6 A7        	AND 0xA7 ;#00 (NOP) or #A7 (AND A)
+ 217+ C0FA 32 20 C1     	LD (L3),A
+ 218+ C0FD EB           	EX DE,HL
+ 219+ C0FE C1           	POP BC ;BC=T1_
+ 220+ C0FF 09           	ADD HL,BC
+ 221+ C100
+ 222+ C100 1A           	LD A,(DE)
+ 223+ C101 C6 FD        	ADD A,T_ & 0x00FF
+ 224+ C103 4F           	LD C,A
+ 225+ C104 CE C5        	ADC A,T_/256
+ 226+ C106 91           	SUB C
+ 227+ C107 47           	LD B,A
+ 228+ C108 C5           	PUSH BC
+ 229+ C109 11 D3 C7     	LD DE,NT_
+ 230+ C10C D5           	PUSH DE
+ 231+ C10D
+ 232+ C10D 06 0C        	LD B,12
+ 233+ C10F C5           L1	PUSH BC
+ 234+ C110 4E           	LD C,(HL)
+ 235+ C111 23           	INC HL
+ 236+ C112 E5           	PUSH HL
+ 237+ C113 46           	LD B,(HL)
+ 238+ C114
+ 239+ C114 D5           	PUSH DE
+ 240+ C115 EB           	EX DE,HL
+ 241+ C116 11 17 00     	LD DE,23
+ 242+ C119 DD 26 08     	LD IXH,8
+ 243+ C11C
+ 244+ C11C CB 38        L2	SRL B
+ 245+ C11E CB 19        	RR C
+ 246+ C120 19           L3	DB 0x19	;AND A or NOP
+ 247+ C121 79           	LD A,C
+ 248+ C122 8A           	ADC A,D	;=ADC 0
+ 249+ C123 77           	LD (HL),A
+ 250+ C124 23           	INC HL
+ 251+ C125 78           	LD A,B
+ 252+ C126 8A           	ADC A,D
+ 253+ C127 77           	LD (HL),A
+ 254+ C128 19           	ADD HL,DE
+ 255+ C129 DD 25        	DEC IXH
+ 256+ C12B 20 EF        	JR NZ,L2
+ 257+ C12D
+ 258+ C12D D1           	POP DE
+ 259+ C12E 13           	INC DE
+ 260+ C12F 13           	INC DE
+ 261+ C130 E1           	POP HL
+ 262+ C131 23           	INC HL
+ 263+ C132 C1           	POP BC
+ 264+ C133 10 DA        	DJNZ L1
+ 265+ C135
+ 266+ C135 E1           	POP HL
+ 267+ C136 D1           	POP DE
+ 268+ C137
+ 269+ C137 7B           	LD A,E
+ 270+ C138 FE 09        	CP TCOLD_1 & 0x00FF
+ 271+ C13A 20 05        	JR NZ,CORR_1
+ 272+ C13C 3E FD        	LD A,0xFD
+ 273+ C13E 32 01 C8     	LD (NT_+0x2E),A
+ 274+ C141
+ 275+ C141 1A           CORR_1	LD A,(DE)
+ 276+ C142 A7           	AND A
+ 277+ C143 28 11        	JR Z,TC_EXIT
+ 278+ C145 1F           	RRA
+ 279+ C146 F5           	PUSH AF
+ 280+ C147 87           	ADD A,A
+ 281+ C148 4F           	LD C,A
+ 282+ C149 09           	ADD HL,BC
+ 283+ C14A F1           	POP AF
+ 284+ C14B 30 02        	JR NC,CORR_2
+ 285+ C14D 35           	DEC (HL)
+ 286+ C14E 35           	DEC (HL)
+ 287+ C14F 34           CORR_2	INC (HL)
+ 288+ C150 A7           	AND A
+ 289+ C151 ED 42        	SBC HL,BC
+ 290+ C153 13           	INC DE
+ 291+ C154 18 EB        	JR CORR_1
+ 292+ C156
+ 293+ C156              TC_EXIT
+ 294+ C156
+ 295+ C156 F1           	POP AF
+ 296+ C157
+ 297+ C157              ;VolTableCreator (c) Ivan Roshin
+ 298+ C157              ;A - VersionForVolumeTable (0..4 - 3.xx..3.4x;
+ 299+ C157              			   ;5.. - 3.5x..3.6x..VTII1.0)
+ 300+ C157
+ 301+ C157 FE 05        	CP 5
+ 302+ C159 21 11 00     	LD HL,0x11
+ 303+ C15C 54           	LD D,H
+ 304+ C15D 5C           	LD E,H
+ 305+ C15E 3E 17        	LD A,0x17
+ 306+ C160 30 03        	JR NC,M1
+ 307+ C162 2D           	DEC L
+ 308+ C163 5D           	LD E,L
+ 309+ C164 AF           	XOR A
+ 310+ C165 32 74 C1     M1      LD (M2),A
+ 311+ C168
+ 312+ C168 DD 21 E3 C6  	LD IX,VT_+16
+ 313+ C16C 0E 10        	LD C,0x10
+ 314+ C16E
+ 315+ C16E E5           INITV2  PUSH HL
+ 316+ C16F
+ 317+ C16F 19           	ADD HL,DE
+ 318+ C170 EB           	EX DE,HL
+ 319+ C171 ED 62        	SBC HL,HL
+ 320+ C173
+ 321+ C173 7D           INITV1  LD A,L
+ 322+ C174 7D           M2      DB 0x7D
+ 323+ C175 7C           	LD A,H
+ 324+ C176 CE 00        	ADC A,0
+ 325+ C178 DD 77 00     	LD (IX+0),A
+ 326+ C17B DD 23        	INC IX
+ 327+ C17D 19           	ADD HL,DE
+ 328+ C17E 0C           	INC C
+ 329+ C17F 79           	LD A,C
+ 330+ C180 E6 0F        	AND 15
+ 331+ C182 20 EF        	JR NZ,INITV1
+ 332+ C184
+ 333+ C184 E1           	POP HL
+ 334+ C185 7B           	LD A,E
+ 335+ C186 FE 77        	CP 0x77
+ 336+ C188 20 01        	JR NZ,M3
+ 337+ C18A 1C           	INC E
+ 338+ C18B 79           M3      LD A,C
+ 339+ C18C A7           	AND A
+ 340+ C18D 20 DF        	JR NZ,INITV2
+ 341+ C18F
+ 342+ C18F C3 AB C5     	JP ROUT_A0
+ 343+ C192
+ 344+ C192              ;pattern decoder
+ 345+ C192 DD 36 08 00  PD_OrSm	LD (IX-12+CHP_Env_En),0
+ 346+ C196 CD 2F C3     	CALL SETORN
+ 347+ C199 0A           	LD A,(BC)
+ 348+ C19A 03           	INC BC
+ 349+ C19B 0F           	RRCA
+ 350+ C19C
+ 351+ C19C 87           PD_SAM	ADD A,A
+ 352+ C19D 5F           PD_SAM_	LD E,A
+ 353+ C19E 16 00        	LD D,0
+ 354+ C1A0              SamPtrs EQU $+1
+ 355+ C1A0 21 21 21     	LD HL,0x2121
+ 356+ C1A3 19           	ADD HL,DE
+ 357+ C1A4 5E           	LD E,(HL)
+ 358+ C1A5 23           	INC HL
+ 359+ C1A6 56           	LD D,(HL)
+ 360+ C1A7              MODADDR EQU $+1
+ 361+ C1A7 21 21 21     	LD HL,0x2121
+ 362+ C1AA 19           	ADD HL,DE
+ 363+ C1AB DD 75 03     	LD (IX-12+CHP_SamPtr),L
+ 364+ C1AE DD 74 04     	LD (IX-12+CHP_SamPtr+1),H
+ 365+ C1B1 18 41        	JR PD_LOOP
+ 366+ C1B3
+ 367+ C1B3 07           PD_VOL	RLCA
+ 368+ C1B4 07           	RLCA
+ 369+ C1B5 07           	RLCA
+ 370+ C1B6 07           	RLCA
+ 371+ C1B7 DD 77 10     	LD (IX-12+CHP_Volume),A
+ 372+ C1BA 18 3B        	JR PD_LP2
+ 373+ C1BC
+ 374+ C1BC DD 77 08     PD_EOff	LD (IX-12+CHP_Env_En),A
+ 375+ C1BF DD 77 F4     	LD (IX-12+CHP_PsInOr),A
+ 376+ C1C2 18 33        	JR PD_LP2
+ 377+ C1C4
+ 378+ C1C4 3D           PD_SorE	DEC A
+ 379+ C1C5 20 07        	JR NZ,PD_ENV
+ 380+ C1C7 0A           	LD A,(BC)
+ 381+ C1C8 03           	INC BC
+ 382+ C1C9 DD 77 05     	LD (IX-12+CHP_NNtSkp),A
+ 383+ C1CC 18 29        	JR PD_LP2
+ 384+ C1CE
+ 385+ C1CE CD 13 C3     PD_ENV	CALL SETENV
+ 386+ C1D1 18 24        	JR PD_LP2
+ 387+ C1D3
+ 388+ C1D3 CD 2F C3     PD_ORN	CALL SETORN
+ 389+ C1D6 18 1C        	JR PD_LOOP
+ 390+ C1D8
+ 391+ C1D8 DD 77 08     PD_ESAM	LD (IX-12+CHP_Env_En),A
+ 392+ C1DB DD 77 F4     	LD (IX-12+CHP_PsInOr),A
+ 393+ C1DE C4 13 C3     	CALL NZ,SETENV
+ 394+ C1E1 0A           	LD A,(BC)
+ 395+ C1E2 03           	INC BC
+ 396+ C1E3 18 B8        	JR PD_SAM_
+ 397+ C1E5
+ 398+ C1E5 DD 7E 06     PTDECOD LD A,(IX-12+CHP_Note)
+ 399+ C1E8 32 71 C2     	LD (PrNote+1),A
+ 400+ C1EB DD 6E FA     	LD L,(IX-12+CHP_CrTnSl)
+ 401+ C1EE DD 66 FB     	LD H,(IX-12+CHP_CrTnSl+1)
+ 402+ C1F1 22 93 C2     	LD (PrSlide+1),HL
+ 403+ C1F4
+ 404+ C1F4 11 10 20     PD_LOOP	LD DE,0x2010
+ 405+ C1F7 0A           PD_LP2	LD A,(BC)
+ 406+ C1F8 03           	INC BC
+ 407+ C1F9 83           	ADD A,E
+ 408+ C1FA 38 96        	JR C,PD_OrSm
+ 409+ C1FC 82           	ADD A,D
+ 410+ C1FD 28 49        	JR Z,PD_FIN
+ 411+ C1FF 38 9B        	JR C,PD_SAM
+ 412+ C201 83           	ADD A,E
+ 413+ C202 28 25        	JR Z,PD_REL
+ 414+ C204 38 AD        	JR C,PD_VOL
+ 415+ C206 83           	ADD A,E
+ 416+ C207 28 B3        	JR Z,PD_EOff
+ 417+ C209 38 B9        	JR C,PD_SorE
+ 418+ C20B C6 60        	ADD A,96
+ 419+ C20D 38 20        	JR C,PD_NOTE
+ 420+ C20F 83           	ADD A,E
+ 421+ C210 38 C1        	JR C,PD_ORN
+ 422+ C212 82           	ADD A,D
+ 423+ C213 38 0F        	JR C,PD_NOIS
+ 424+ C215 83           	ADD A,E
+ 425+ C216 38 C0        	JR C,PD_ESAM
+ 426+ C218 87           	ADD A,A
+ 427+ C219 5F           	LD E,A
+ 428+ C21A 21 68 A2     	LD HL,SPCCOMS-0x20E0 ;+#FF20-#2000
+ 429+ C21D 19           	ADD HL,DE
+ 430+ C21E 5E           	LD E,(HL)
+ 431+ C21F 23           	INC HL
+ 432+ C220 56           	LD D,(HL)
+ 433+ C221 D5           	PUSH DE
+ 434+ C222 18 D0        	JR PD_LOOP
+ 435+ C224
+ 436+ C224 32 D1 C6     PD_NOIS	LD (Ns_Base),A
+ 437+ C227 18 CE        	JR PD_LP2
+ 438+ C229
+ 439+ C229 DD CB 09 86  PD_REL	RES 0,(IX-12+CHP_Flags)
+ 440+ C22D 18 08        	JR PD_RES
+ 441+ C22F
+ 442+ C22F DD 77 06     PD_NOTE	LD (IX-12+CHP_Note),A
+ 443+ C232 DD CB 09 C6  	SET 0,(IX-12+CHP_Flags)
+ 444+ C236 AF           	XOR A
+ 445+ C237
+ 446+ C237 ED 73 46 C2  PD_RES	LD (PDSP_+1),SP
+ 447+ C23B DD F9        	LD SP,IX
+ 448+ C23D 67           	LD H,A
+ 449+ C23E 6F           	LD L,A
+ 450+ C23F E5           	PUSH HL
+ 451+ C240 E5           	PUSH HL
+ 452+ C241 E5           	PUSH HL
+ 453+ C242 E5           	PUSH HL
+ 454+ C243 E5           	PUSH HL
+ 455+ C244 E5           	PUSH HL
+ 456+ C245 31 31 31     PDSP_	LD SP,0x3131
+ 457+ C248
+ 458+ C248 DD 7E 05     PD_FIN	LD A,(IX-12+CHP_NNtSkp)
+ 459+ C24B DD 77 0F     	LD (IX-12+CHP_NtSkCn),A
+ 460+ C24E C9           	RET
+ 461+ C24F
+ 462+ C24F DD CB 09 96  C_PORTM RES 2,(IX-12+CHP_Flags)
+ 463+ C253 0A           	LD A,(BC)
+ 464+ C254 03           	INC BC
+ 465+ C255              ;SKIP PRECALCULATED TONE DELTA (BECAUSE
+ 466+ C255              ;CANNOT BE RIGHT AFTER PT3 COMPILATION)
+ 467+ C255 03           	INC BC
+ 468+ C256 03           	INC BC
+ 469+ C257 DD 77 0A     	LD (IX-12+CHP_TnSlDl),A
+ 470+ C25A DD 77 F9     	LD (IX-12+CHP_TSlCnt),A
+ 471+ C25D 11 D3 C7     	LD DE,NT_
+ 472+ C260 DD 7E 06     	LD A,(IX-12+CHP_Note)
+ 473+ C263 DD 77 07     	LD (IX-12+CHP_SlToNt),A
+ 474+ C266 87           	ADD A,A
+ 475+ C267 6F           	LD L,A
+ 476+ C268 26 00        	LD H,0
+ 477+ C26A 19           	ADD HL,DE
+ 478+ C26B 7E           	LD A,(HL)
+ 479+ C26C 23           	INC HL
+ 480+ C26D 66           	LD H,(HL)
+ 481+ C26E 6F           	LD L,A
+ 482+ C26F E5           	PUSH HL
+ 483+ C270 3E 3E        PrNote	LD A,0x3E
+ 484+ C272 DD 77 06     	LD (IX-12+CHP_Note),A
+ 485+ C275 87           	ADD A,A
+ 486+ C276 6F           	LD L,A
+ 487+ C277 26 00        	LD H,0
+ 488+ C279 19           	ADD HL,DE
+ 489+ C27A 5E           	LD E,(HL)
+ 490+ C27B 23           	INC HL
+ 491+ C27C 56           	LD D,(HL)
+ 492+ C27D E1           	POP HL
+ 493+ C27E ED 52        	SBC HL,DE
+ 494+ C280 DD 75 0D     	LD (IX-12+CHP_TnDelt),L
+ 495+ C283 DD 74 0E     	LD (IX-12+CHP_TnDelt+1),H
+ 496+ C286 DD 5E FA     	LD E,(IX-12+CHP_CrTnSl)
+ 497+ C289 DD 56 FB     	LD D,(IX-12+CHP_CrTnSl+1)
+ 498+ C28C              Version EQU $+1
+ 499+ C28C 3E 3E        	LD A,0x3E
+ 500+ C28E FE 06        	CP 6
+ 501+ C290 38 09        	JR C,OLDPRTM ;Old 3xxx for PT v3.5-
+ 502+ C292 11 11 11     PrSlide	LD DE,0x1111
+ 503+ C295 DD 73 FA     	LD (IX-12+CHP_CrTnSl),E
+ 504+ C298 DD 72 FB     	LD (IX-12+CHP_CrTnSl+1),D
+ 505+ C29B 0A           OLDPRTM	LD A,(BC) ;SIGNED TONE STEP
+ 506+ C29C 03           	INC BC
+ 507+ C29D 08           	EX AF,AF'
+ 508+ C29E 0A           	LD A,(BC)
+ 509+ C29F 03           	INC BC
+ 510+ C2A0 A7           	AND A
+ 511+ C2A1 28 01        	JR Z,NOSIG
+ 512+ C2A3 EB           	EX DE,HL
+ 513+ C2A4 ED 52        NOSIG	SBC HL,DE
+ 514+ C2A6 F2 AE C2     	JP P,SET_STP
+ 515+ C2A9 2F           	CPL
+ 516+ C2AA 08           	EX AF,AF'
+ 517+ C2AB ED 44        	NEG
+ 518+ C2AD 08           	EX AF,AF'
+ 519+ C2AE DD 77 0C     SET_STP	LD (IX-12+CHP_TSlStp+1),A
+ 520+ C2B1 08           	EX AF,AF'
+ 521+ C2B2 DD 77 0B     	LD (IX-12+CHP_TSlStp),A
+ 522+ C2B5 DD 36 FE 00  	LD (IX-12+CHP_COnOff),0
+ 523+ C2B9 C9           	RET
+ 524+ C2BA
+ 525+ C2BA DD CB 09 D6  C_GLISS	SET 2,(IX-12+CHP_Flags)
+ 526+ C2BE 0A           	LD A,(BC)
+ 527+ C2BF 03           	INC BC
+ 528+ C2C0 DD 77 0A     	LD (IX-12+CHP_TnSlDl),A
+ 529+ C2C3 A7           	AND A
+ 530+ C2C4 20 07        	JR NZ,GL36
+ 531+ C2C6 3A 8D C2     	LD A,(Version) ;AlCo PT3.7+
+ 532+ C2C9 FE 07        	CP 7
+ 533+ C2CB 9F           	SBC A,A
+ 534+ C2CC 3C           	INC A
+ 535+ C2CD DD 77 F9     GL36	LD (IX-12+CHP_TSlCnt),A
+ 536+ C2D0 0A           	LD A,(BC)
+ 537+ C2D1 03           	INC BC
+ 538+ C2D2 08           	EX AF,AF'
+ 539+ C2D3 0A           	LD A,(BC)
+ 540+ C2D4 03           	INC BC
+ 541+ C2D5 18 D7        	JR SET_STP
+ 542+ C2D7
+ 543+ C2D7 0A           C_SMPOS	LD A,(BC)
+ 544+ C2D8 03           	INC BC
+ 545+ C2D9 DD 77 F5     	LD (IX-12+CHP_PsInSm),A
+ 546+ C2DC C9           	RET
+ 547+ C2DD
+ 548+ C2DD 0A           C_ORPOS	LD A,(BC)
+ 549+ C2DE 03           	INC BC
+ 550+ C2DF DD 77 F4     	LD (IX-12+CHP_PsInOr),A
+ 551+ C2E2 C9           	RET
+ 552+ C2E3
+ 553+ C2E3 0A           C_VIBRT	LD A,(BC)
+ 554+ C2E4 03           	INC BC
+ 555+ C2E5 DD 77 FF     	LD (IX-12+CHP_OnOffD),A
+ 556+ C2E8 DD 77 FE     	LD (IX-12+CHP_COnOff),A
+ 557+ C2EB 0A           	LD A,(BC)
+ 558+ C2EC 03           	INC BC
+ 559+ C2ED DD 77 00     	LD (IX-12+CHP_OffOnD),A
+ 560+ C2F0 AF           	XOR A
+ 561+ C2F1 DD 77 F9     	LD (IX-12+CHP_TSlCnt),A
+ 562+ C2F4 DD 77 FA     	LD (IX-12+CHP_CrTnSl),A
+ 563+ C2F7 DD 77 FB     	LD (IX-12+CHP_CrTnSl+1),A
+ 564+ C2FA C9           	RET
+ 565+ C2FB
+ 566+ C2FB 0A           C_ENGLS	LD A,(BC)
+ 567+ C2FC 03           	INC BC
+ 568+ C2FD 32 A1 C5     	LD (Env_Del),A
+ 569+ C300 32 D0 C6     	LD (CurEDel),A
+ 570+ C303 0A           	LD A,(BC)
+ 571+ C304 03           	INC BC
+ 572+ C305 6F           	LD L,A
+ 573+ C306 0A           	LD A,(BC)
+ 574+ C307 03           	INC BC
+ 575+ C308 67           	LD H,A
+ 576+ C309 22 A4 C5     	LD (ESldAdd),HL
+ 577+ C30C C9           	RET
+ 578+ C30D
+ 579+ C30D 0A           C_DELAY	LD A,(BC)
+ 580+ C30E 03           	INC BC
+ 581+ C30F 32 45 C5     	LD (Delay),A
+ 582+ C312 C9           	RET
+ 583+ C313
+ 584+ C313 DD 73 08     SETENV	LD (IX-12+CHP_Env_En),E
+ 585+ C316 32 E0 C6     	LD (AYREGS+EnvTp),A
+ 586+ C319 0A           	LD A,(BC)
+ 587+ C31A 03           	INC BC
+ 588+ C31B 67           	LD H,A
+ 589+ C31C 0A           	LD A,(BC)
+ 590+ C31D 03           	INC BC
+ 591+ C31E 6F           	LD L,A
+ 592+ C31F 22 E1 C6     	LD (EnvBase),HL
+ 593+ C322 AF           	XOR A
+ 594+ C323 DD 77 F4     	LD (IX-12+CHP_PsInOr),A
+ 595+ C326 32 D0 C6     	LD (CurEDel),A
+ 596+ C329 67           	LD H,A
+ 597+ C32A 6F           	LD L,A
+ 598+ C32B 22 CE C6     	LD (CurESld),HL
+ 599+ C32E C9           C_NOP	RET
+ 600+ C32F
+ 601+ C32F 87           SETORN	ADD A,A
+ 602+ C330 5F           	LD E,A
+ 603+ C331 16 00        	LD D,0
+ 604+ C333 DD 72 F4     	LD (IX-12+CHP_PsInOr),D
+ 605+ C336              OrnPtrs	EQU $+1
+ 606+ C336 21 21 21     	LD HL,0x2121
+ 607+ C339 19           	ADD HL,DE
+ 608+ C33A 5E           	LD E,(HL)
+ 609+ C33B 23           	INC HL
+ 610+ C33C 56           	LD D,(HL)
+ 611+ C33D              MDADDR2	EQU $+1
+ 612+ C33D 21 21 21     	LD HL,0x2121
+ 613+ C340 19           	ADD HL,DE
+ 614+ C341 DD 75 01     	LD (IX-12+CHP_OrnPtr),L
+ 615+ C344 DD 74 02     	LD (IX-12+CHP_OrnPtr+1),H
+ 616+ C347 C9           	RET
+ 617+ C348
+ 618+ C348              ;ALL 16 ADDRESSES TO PROTECT FROM BROKEN PT3 MODULES
+ 619+ C348 2E C3        SPCCOMS DW C_NOP
+ 620+ C34A BA C2        	DW C_GLISS
+ 621+ C34C 4F C2        	DW C_PORTM
+ 622+ C34E D7 C2        	DW C_SMPOS
+ 623+ C350 DD C2        	DW C_ORPOS
+ 624+ C352 E3 C2        	DW C_VIBRT
+ 625+ C354 2E C3        	DW C_NOP
+ 626+ C356 2E C3        	DW C_NOP
+ 627+ C358 FB C2        	DW C_ENGLS
+ 628+ C35A 0D C3        	DW C_DELAY
+ 629+ C35C 2E C3        	DW C_NOP
+ 630+ C35E 2E C3        	DW C_NOP
+ 631+ C360 2E C3        	DW C_NOP
+ 632+ C362 2E C3        	DW C_NOP
+ 633+ C364 2E C3        	DW C_NOP
+ 634+ C366 2E C3        	DW C_NOP
+ 635+ C368
+ 636+ C368 AF           CHREGS	XOR A
+ 637+ C369 32 DD C6     	LD (Ampl),A
+ 638+ C36C DD CB 15 46  	BIT 0,(IX+CHP_Flags)
+ 639+ C370 E5           	PUSH HL
+ 640+ C371 CA 96 C4     	JP Z,CH_EXIT
+ 641+ C374 ED 73 E1 C3  	LD (CSP_+1),SP
+ 642+ C378 DD 6E 0D     	LD L,(IX+CHP_OrnPtr)
+ 643+ C37B DD 66 0E     	LD H,(IX+CHP_OrnPtr+1)
+ 644+ C37E F9           	LD SP,HL
+ 645+ C37F D1           	POP DE
+ 646+ C380 67           	LD H,A
+ 647+ C381 DD 7E 00     	LD A,(IX+CHP_PsInOr)
+ 648+ C384 6F           	LD L,A
+ 649+ C385 39           	ADD HL,SP
+ 650+ C386 3C           	INC A
+ 651+ C387 BA           	CP D
+ 652+ C388 38 01        	JR C,CH_ORPS
+ 653+ C38A 7B           	LD A,E
+ 654+ C38B DD 77 00     CH_ORPS	LD (IX+CHP_PsInOr),A
+ 655+ C38E DD 7E 12     	LD A,(IX+CHP_Note)
+ 656+ C391 86           	ADD A,(HL)
+ 657+ C392 F2 96 C3     	JP P,CH_NTP
+ 658+ C395 AF           	XOR A
+ 659+ C396 FE 60        CH_NTP	CP 96
+ 660+ C398 38 02        	JR C,CH_NOK
+ 661+ C39A 3E 5F        	LD A,95
+ 662+ C39C 87           CH_NOK	ADD A,A
+ 663+ C39D 08           	EX AF,AF'
+ 664+ C39E DD 6E 0F     	LD L,(IX+CHP_SamPtr)
+ 665+ C3A1 DD 66 10     	LD H,(IX+CHP_SamPtr+1)
+ 666+ C3A4 F9           	LD SP,HL
+ 667+ C3A5 D1           	POP DE
+ 668+ C3A6 26 00        	LD H,0
+ 669+ C3A8 DD 7E 01     	LD A,(IX+CHP_PsInSm)
+ 670+ C3AB 47           	LD B,A
+ 671+ C3AC 87           	ADD A,A
+ 672+ C3AD 87           	ADD A,A
+ 673+ C3AE 6F           	LD L,A
+ 674+ C3AF 39           	ADD HL,SP
+ 675+ C3B0 F9           	LD SP,HL
+ 676+ C3B1 78           	LD A,B
+ 677+ C3B2 3C           	INC A
+ 678+ C3B3 BA           	CP D
+ 679+ C3B4 38 01        	JR C,CH_SMPS
+ 680+ C3B6 7B           	LD A,E
+ 681+ C3B7 DD 77 01     CH_SMPS	LD (IX+CHP_PsInSm),A
+ 682+ C3BA C1           	POP BC
+ 683+ C3BB E1           	POP HL
+ 684+ C3BC DD 5E 08     	LD E,(IX+CHP_TnAcc)
+ 685+ C3BF DD 56 09     	LD D,(IX+CHP_TnAcc+1)
+ 686+ C3C2 19           	ADD HL,DE
+ 687+ C3C3 CB 70        	BIT 6,B
+ 688+ C3C5 28 06        	JR Z,CH_NOAC
+ 689+ C3C7 DD 75 08     	LD (IX+CHP_TnAcc),L
+ 690+ C3CA DD 74 09     	LD (IX+CHP_TnAcc+1),H
+ 691+ C3CD EB           CH_NOAC EX DE,HL
+ 692+ C3CE 08           	EX AF,AF'
+ 693+ C3CF 6F           	LD L,A
+ 694+ C3D0 26 00        	LD H,0
+ 695+ C3D2 31 D3 C7     	LD SP,NT_
+ 696+ C3D5 39           	ADD HL,SP
+ 697+ C3D6 F9           	LD SP,HL
+ 698+ C3D7 E1           	POP HL
+ 699+ C3D8 19           	ADD HL,DE
+ 700+ C3D9 DD 5E 06     	LD E,(IX+CHP_CrTnSl)
+ 701+ C3DC DD 56 07     	LD D,(IX+CHP_CrTnSl+1)
+ 702+ C3DF 19           	ADD HL,DE
+ 703+ C3E0 31 31 31     CSP_	LD SP,0x3131
+ 704+ C3E3 E3           	EX (SP),HL
+ 705+ C3E4 AF           	XOR A
+ 706+ C3E5 DD B6 05     	OR (IX+CHP_TSlCnt)
+ 707+ C3E8 28 3E        	JR Z,CH_AMP
+ 708+ C3EA DD 35 05     	DEC (IX+CHP_TSlCnt)
+ 709+ C3ED 20 39        	JR NZ,CH_AMP
+ 710+ C3EF DD 7E 16     	LD A,(IX+CHP_TnSlDl)
+ 711+ C3F2 DD 77 05     	LD (IX+CHP_TSlCnt),A
+ 712+ C3F5 DD 6E 17     	LD L,(IX+CHP_TSlStp)
+ 713+ C3F8 DD 66 18     	LD H,(IX+CHP_TSlStp+1)
+ 714+ C3FB 7C           	LD A,H
+ 715+ C3FC 19           	ADD HL,DE
+ 716+ C3FD DD 75 06     	LD (IX+CHP_CrTnSl),L
+ 717+ C400 DD 74 07     	LD (IX+CHP_CrTnSl+1),H
+ 718+ C403 DD CB 15 56  	BIT 2,(IX+CHP_Flags)
+ 719+ C407 20 1F        	JR NZ,CH_AMP
+ 720+ C409 DD 5E 19     	LD E,(IX+CHP_TnDelt)
+ 721+ C40C DD 56 1A     	LD D,(IX+CHP_TnDelt+1)
+ 722+ C40F A7           	AND A
+ 723+ C410 28 01        	JR Z,CH_STPP
+ 724+ C412 EB           	EX DE,HL
+ 725+ C413 ED 52        CH_STPP SBC HL,DE
+ 726+ C415 FA 28 C4     	JP M,CH_AMP
+ 727+ C418 DD 7E 13     	LD A,(IX+CHP_SlToNt)
+ 728+ C41B DD 77 12     	LD (IX+CHP_Note),A
+ 729+ C41E AF           	XOR A
+ 730+ C41F DD 77 05     	LD (IX+CHP_TSlCnt),A
+ 731+ C422 DD 77 06     	LD (IX+CHP_CrTnSl),A
+ 732+ C425 DD 77 07     	LD (IX+CHP_CrTnSl+1),A
+ 733+ C428 DD 7E 02     CH_AMP	LD A,(IX+CHP_CrAmSl)
+ 734+ C42B CB 79        	BIT 7,C
+ 735+ C42D 28 13        	JR Z,CH_NOAM
+ 736+ C42F CB 71        	BIT 6,C
+ 737+ C431 28 07        	JR Z,CH_AMIN
+ 738+ C433 FE 0F        	CP 15
+ 739+ C435 28 0B        	JR Z,CH_NOAM
+ 740+ C437 3C           	INC A
+ 741+ C438 18 05        	JR CH_SVAM
+ 742+ C43A FE F1        CH_AMIN	CP -15
+ 743+ C43C 28 04        	JR Z,CH_NOAM
+ 744+ C43E 3D           	DEC A
+ 745+ C43F DD 77 02     CH_SVAM	LD (IX+CHP_CrAmSl),A
+ 746+ C442 6F           CH_NOAM	LD L,A
+ 747+ C443 78           	LD A,B
+ 748+ C444 E6 0F        	AND 15
+ 749+ C446 85           	ADD A,L
+ 750+ C447 F2 4B C4     	JP P,CH_APOS
+ 751+ C44A AF           	XOR A
+ 752+ C44B FE 10        CH_APOS	CP 16
+ 753+ C44D 38 02        	JR C,CH_VOL
+ 754+ C44F 3E 0F        	LD A,15
+ 755+ C451 DD B6 1C     CH_VOL	OR (IX+CHP_Volume)
+ 756+ C454 6F           	LD L,A
+ 757+ C455 26 00        	LD H,0
+ 758+ C457 11 D3 C6     	LD DE,VT_
+ 759+ C45A 19           	ADD HL,DE
+ 760+ C45B 7E           	LD A,(HL)
+ 761+ C45C CB 41        CH_ENV	BIT 0,C
+ 762+ C45E 20 03        	JR NZ,CH_NOEN
+ 763+ C460 DD B6 14     	OR (IX+CHP_Env_En)
+ 764+ C463 32 DD C6     CH_NOEN	LD (Ampl),A
+ 765+ C466 CB 78        	BIT 7,B
+ 766+ C468 79           	LD A,C
+ 767+ C469 28 19        	JR Z,NO_ENSL
+ 768+ C46B 17           	RLA
+ 769+ C46C 17           	RLA
+ 770+ C46D CB 2F        	SRA A
+ 771+ C46F CB 2F        	SRA A
+ 772+ C471 CB 2F        	SRA A
+ 773+ C473 DD 86 04     	ADD A,(IX+CHP_CrEnSl) ;SEE COMMENT BELOW
+ 774+ C476 CB 68        	BIT 5,B
+ 775+ C478 28 03        	JR Z,NO_ENAC
+ 776+ C47A DD 77 04     	LD (IX+CHP_CrEnSl),A
+ 777+ C47D 21 85 C5     NO_ENAC	LD HL,AddToEn
+ 778+ C480 86           	ADD A,(HL) ;BUG IN PT3 - NEED WORD HERE.
+ 779+ C481              		   ;FIX IT IN NEXT VERSION?
+ 780+ C481 77           	LD (HL),A
+ 781+ C482 18 0E        	JR CH_MIX
+ 782+ C484 1F           NO_ENSL RRA
+ 783+ C485 DD 86 03     	ADD A,(IX+CHP_CrNsSl)
+ 784+ C488 32 D2 C6     	LD (AddToNs),A
+ 785+ C48B CB 68        	BIT 5,B
+ 786+ C48D 28 03        	JR Z,CH_MIX
+ 787+ C48F DD 77 03     	LD (IX+CHP_CrNsSl),A
+ 788+ C492 78           CH_MIX	LD A,B
+ 789+ C493 1F           	RRA
+ 790+ C494 E6 48        	AND 0x48
+ 791+ C496 21 DA C6     CH_EXIT	LD HL,AYREGS+Mixer
+ 792+ C499 B6           	OR (HL)
+ 793+ C49A 0F           	RRCA
+ 794+ C49B 77           	LD (HL),A
+ 795+ C49C E1           	POP HL
+ 796+ C49D AF           	XOR A
+ 797+ C49E DD B6 0A     	OR (IX+CHP_COnOff)
+ 798+ C4A1 C8           	RET Z
+ 799+ C4A2 DD 35 0A     	DEC (IX+CHP_COnOff)
+ 800+ C4A5 C0           	RET NZ
+ 801+ C4A6 DD AE 15     	XOR (IX+CHP_Flags)
+ 802+ C4A9 DD 77 15     	LD (IX+CHP_Flags),A
+ 803+ C4AC 1F           	RRA
+ 804+ C4AD DD 7E 0B     	LD A,(IX+CHP_OnOffD)
+ 805+ C4B0 38 03        	JR C,CH_ONDL
+ 806+ C4B2 DD 7E 0C     	LD A,(IX+CHP_OffOnD)
+ 807+ C4B5 DD 77 0A     CH_ONDL	LD (IX+CHP_COnOff),A
+ 808+ C4B8 C9           	RET
+ 809+ C4B9
+ 810+ C4B9 AF           PLAY    XOR A
+ 811+ C4BA 32 85 C5     	LD (AddToEn),A
+ 812+ C4BD 32 DA C6     	LD (AYREGS+Mixer),A
+ 813+ C4C0 3D           	DEC A
+ 814+ C4C1 32 E0 C6     	LD (AYREGS+EnvTp),A
+ 815+ C4C4 21 CD C6     	LD HL,DelyCnt
+ 816+ C4C7 35           	DEC (HL)
+ 817+ C4C8 20 7F        	JR NZ,PL2
+ 818+ C4CA 21 91 C6     	LD HL,ChanA+CHP_NtSkCn
+ 819+ C4CD 35           	DEC (HL)
+ 820+ C4CE 20 4C        	JR NZ,PL1B
+ 821+ C4D0              AdInPtA	EQU $+1
+ 822+ C4D0 01 01 01     	LD BC,0x0101
+ 823+ C4D3 0A           	LD A,(BC)
+ 824+ C4D4 A7           	AND A
+ 825+ C4D5 20 3A        	JR NZ,PL1A
+ 826+ C4D7 57           	LD D,A
+ 827+ C4D8 32 D1 C6     	LD (Ns_Base),A
+ 828+ C4DB 2A 0B C0     	LD HL,(CrPsPtr)
+ 829+ C4DE 23           	INC HL
+ 830+ C4DF 7E           	LD A,(HL)
+ 831+ C4E0 3C           	INC A
+ 832+ C4E1 20 08        	JR NZ,PLNLP
+ 833+ C4E3 CD 22 C0     	CALL CHECKLP
+ 834+ C4E6              LPosPtr	EQU $+1
+ 835+ C4E6 21 21 21     	LD HL,0x2121
+ 836+ C4E9 7E           	LD A,(HL)
+ 837+ C4EA 3C           	INC A
+ 838+ C4EB 22 0B C0     PLNLP	LD (CrPsPtr),HL
+ 839+ C4EE 3D           	DEC A
+ 840+ C4EF 87           	ADD A,A
+ 841+ C4F0 5F           	LD E,A
+ 842+ C4F1 CB 12        	RL D
+ 843+ C4F3              PatsPtr	EQU $+1
+ 844+ C4F3 21 21 21     	LD HL,0x2121
+ 845+ C4F6 19           	ADD HL,DE
+ 846+ C4F7 ED 5B A8 C1  	LD DE,(MODADDR)
+ 847+ C4FB ED 73 0F C5  	LD (PSP_+1),SP
+ 848+ C4FF F9           	LD SP,HL
+ 849+ C500 E1           	POP HL
+ 850+ C501 19           	ADD HL,DE
+ 851+ C502 44           	LD B,H
+ 852+ C503 4D           	LD C,L
+ 853+ C504 E1           	POP HL
+ 854+ C505 19           	ADD HL,DE
+ 855+ C506 22 27 C5     	LD (AdInPtB),HL
+ 856+ C509 E1           	POP HL
+ 857+ C50A 19           	ADD HL,DE
+ 858+ C50B 22 3B C5     	LD (AdInPtC),HL
+ 859+ C50E 31 31 31     PSP_	LD SP,0x3131
+ 860+ C511 DD 21 82 C6  PL1A	LD IX,ChanA+12
+ 861+ C515 CD E5 C1     	CALL PTDECOD
+ 862+ C518 ED 43 D1 C4  	LD (AdInPtA),BC
+ 863+ C51C
+ 864+ C51C 21 AE C6     PL1B	LD HL,ChanB+CHP_NtSkCn
+ 865+ C51F 35           	DEC (HL)
+ 866+ C520 20 0E        	JR NZ,PL1C
+ 867+ C522 DD 21 9F C6  	LD IX,ChanB+12
+ 868+ C526              AdInPtB	EQU $+1
+ 869+ C526 01 01 01     	LD BC,0x0101
+ 870+ C529 CD E5 C1     	CALL PTDECOD
+ 871+ C52C ED 43 27 C5  	LD (AdInPtB),BC
+ 872+ C530
+ 873+ C530 21 CB C6     PL1C	LD HL,ChanC+CHP_NtSkCn
+ 874+ C533 35           	DEC (HL)
+ 875+ C534 20 0E        	JR NZ,PL1D
+ 876+ C536 DD 21 BC C6  	LD IX,ChanC+12
+ 877+ C53A              AdInPtC	EQU $+1
+ 878+ C53A 01 01 01     	LD BC,0x0101
+ 879+ C53D CD E5 C1     	CALL PTDECOD
+ 880+ C540 ED 43 3B C5  	LD (AdInPtC),BC
+ 881+ C544
+ 882+ C544              Delay	EQU $+1
+ 883+ C544 3E 3E        PL1D	LD A,0x3E
+ 884+ C546 32 CD C6     	LD (DelyCnt),A
+ 885+ C549
+ 886+ C549 DD 21 76 C6  PL2	LD IX,ChanA
+ 887+ C54D 2A D3 C6     	LD HL,(AYREGS+TonA)
+ 888+ C550 CD 68 C3     	CALL CHREGS
+ 889+ C553 22 D3 C6     	LD (AYREGS+TonA),HL
+ 890+ C556 3A DD C6     	LD A,(Ampl)
+ 891+ C559 32 DB C6     	LD (AYREGS+AmplA),A
+ 892+ C55C DD 21 93 C6  	LD IX,ChanB
+ 893+ C560 2A D5 C6     	LD HL,(AYREGS+TonB)
+ 894+ C563 CD 68 C3     	CALL CHREGS
+ 895+ C566 22 D5 C6     	LD (AYREGS+TonB),HL
+ 896+ C569 3A DD C6     	LD A,(Ampl)
+ 897+ C56C 32 DC C6     	LD (AYREGS+AmplB),A
+ 898+ C56F DD 21 B0 C6  	LD IX,ChanC
+ 899+ C573 2A D7 C6     	LD HL,(AYREGS+TonC)
+ 900+ C576 CD 68 C3     	CALL CHREGS
+ 901+ C579              ;	LD A,(Ampl) ;Ampl = AYREGS+AmplC
+ 902+ C579              ;	LD (AYREGS+AmplC),A
+ 903+ C579 22 D7 C6     	LD (AYREGS+TonC),HL
+ 904+ C57C
+ 905+ C57C 2A D1 C6     	LD HL,(Ns_Base_AddToNs)
+ 906+ C57F 7C           	LD A,H
+ 907+ C580 85           	ADD A,L
+ 908+ C581 32 D9 C6     	LD (AYREGS+Noise),A
+ 909+ C584
+ 910+ C584              AddToEn EQU $+1
+ 911+ C584 3E 3E        	LD A,0x3E
+ 912+ C586 5F           	LD E,A
+ 913+ C587 87           	ADD A,A
+ 914+ C588 9F           	SBC A,A
+ 915+ C589 57           	LD D,A
+ 916+ C58A 2A E1 C6     	LD HL,(EnvBase)
+ 917+ C58D 19           	ADD HL,DE
+ 918+ C58E ED 5B CE C6  	LD DE,(CurESld)
+ 919+ C592 19           	ADD HL,DE
+ 920+ C593 22 DE C6     	LD (AYREGS+Env),HL
+ 921+ C596
+ 922+ C596 AF           	XOR A
+ 923+ C597 21 D0 C6     	LD HL,CurEDel
+ 924+ C59A B6           	OR (HL)
+ 925+ C59B 28 0E        	JR Z,ROUT_A0
+ 926+ C59D 35           	DEC (HL)
+ 927+ C59E 20 0A        	JR NZ,ROUT
+ 928+ C5A0              Env_Del	EQU $+1
+ 929+ C5A0 3E 3E        	LD A,0x3E
+ 930+ C5A2 77           	LD (HL),A
+ 931+ C5A3              ESldAdd	EQU $+1
+ 932+ C5A3 21 21 21     	LD HL,0x2121
+ 933+ C5A6 19           	ADD HL,DE
+ 934+ C5A7 22 CE C6     	LD (CurESld),HL
+ 935+ C5AA
+ 936+ C5AA AF           ROUT	XOR A
+ 937+ C5AB 21 0A C0     ROUT_A0 LD HL,SETUP
+ 938+ C5AE CB 4E        	BIT 1,(HL)
+ 939+ C5B0 20 1D        	JR NZ,RSTK
+ 940+ C5B2 11 BF FF     	LD DE,0xFFBF
+ 941+ C5B5 01 FD FF     	LD BC,0xFFFD
+ 942+ C5B8 21 D3 C6     	LD HL,AYREGS
+ 943+ C5BB ED 79        LOUT	OUT (C),A
+ 944+ C5BD 43           	LD B,E
+ 945+ C5BE ED A3        	OUTI
+ 946+ C5C0 42           	LD B,D
+ 947+ C5C1 3C           	INC A
+ 948+ C5C2 FE 0D        	CP 13
+ 949+ C5C4 20 F5        	JR NZ,LOUT
+ 950+ C5C6 ED 79        	OUT (C),A
+ 951+ C5C8 7E           	LD A,(HL)
+ 952+ C5C9 A7           	AND A
+ 953+ C5CA F8           	RET M
+ 954+ C5CB 43           	LD B,E
+ 955+ C5CC ED 79        	OUT (C),A
+ 956+ C5CE C9           	RET
+ 957+ C5CF              RSTK
+ 958+ C5CF CB 8E        	RES 1,(HL)
+ 959+ C5D1 ED 73 E1 C5  	LD (RSTKSP_+1),SP
+ 960+ C5D5 31 D3 C6     	LD SP,AYREGS
+ 961+ C5D8 C1           	POP BC
+ 962+ C5D9 D1           	POP DE
+ 963+ C5DA E1           	POP HL
+ 964+ C5DB F1           	POP AF
+ 965+ C5DC D9           	EXX
+ 966+ C5DD C1           	POP BC
+ 967+ C5DE D1           	POP DE
+ 968+ C5DF E1           	POP HL
+ 969+ C5E0              RSTKSP_
+ 970+ C5E0 31 00 00     	LD SP,0
+ 971+ C5E3 E3           	EX (SP),HL
+ 972+ C5E4 D5           	PUSH DE
+ 973+ C5E5 C5           	PUSH BC
+ 974+ C5E6 D9           	EXX
+ 975+ C5E7 F5           	PUSH AF
+ 976+ C5E8 E5           	PUSH HL
+ 977+ C5E9 D5           	PUSH DE
+ 978+ C5EA C5           	PUSH BC
+ 979+ C5EB              	;LD HL,0x2758
+ 980+ C5EB D9           	EXX
+ 981+ C5EC E9           	JP (HL)
+ 982+ C5ED
+ 983+ C5ED
+ 984+ C5ED
+ 985+ C5ED 64           NT_DATA	DB (T_NEW_0-T1_)*2
+ 986+ C5EE 2A           	DB TCNEW_0-T_
+ 987+ C5EF 65           	DB (T_OLD_0-T1_)*2+1
+ 988+ C5F0 00           	DB TCOLD_0-T_
+ 989+ C5F1 01           	DB (T_NEW_1-T1_)*2+1
+ 990+ C5F2 0C           	DB TCNEW_1-T_
+ 991+ C5F3 01           	DB (T_OLD_1-T1_)*2+1
+ 992+ C5F4 0C           	DB TCOLD_1-T_
+ 993+ C5F5 94           	DB (T_NEW_2-T1_)*2
+ 994+ C5F6 35           	DB TCNEW_2-T_
+ 995+ C5F7 30           	DB (T_OLD_2-T1_)*2
+ 996+ C5F8 0E           	DB TCOLD_2-T_
+ 997+ C5F9 60           	DB (T_NEW_3-T1_)*2
+ 998+ C5FA 20           	DB TCNEW_3-T_
+ 999+ C5FB 60           	DB (T_OLD_3-T1_)*2
+1000+ C5FC 21           	DB TCOLD_3-T_
+1001+ C5FD
+1002+ C5FD              T_
+1003+ C5FD
+1004+ C5FD 01 05 09 0B  TCOLD_0	DB 0x00+1,0x04+1,0x08+1,0x0A+1,0x0C+1,0x0E+1,0x12+1,0x14+1
+1004+ C601 0D 0F 13 15
+1005+ C605 19 25 3D 00  	DB 0x18+1,0x24+1,0x3C+1,0
+1006+ C609 5D 00        TCOLD_1	DB 0x5C+1,0
+1007+ C60B 31 37 4D 53  TCOLD_2	DB 0x30+1,0x36+1,0x4C+1,0x52+1,0x5E+1,0x70+1,0x82,0x8C,0x9C
+1007+ C60F 5F 71 82 8C
+1007+ C613 9C
+1008+ C614 9E A0 A6 A8  	DB 0x9E,0xA0,0xA6,0xA8,0xAA,0xAC,0xAE,0xAE,0
+1008+ C618 AA AC AE AE
+1008+ C61C 00
+1009+ C61D 57           TCNEW_3	DB 0x56+1
+1010+ C61E 1F 23 25 29  TCOLD_3	DB 0x1E+1,0x22+1,0x24+1,0x28+1,0x2C+1,0x2E+1,0x32+1,0xBE+1,0
+1010+ C622 2D 2F 33 BF
+1010+ C626 00
+1011+ C627 1D 21 23 27  TCNEW_0	DB 0x1C+1,0x20+1,0x22+1,0x26+1,0x2A+1,0x2C+1,0x30+1,0x54+1
+1011+ C62B 2B 2D 31 55
+1012+ C62F BD BF 00     	DB 0xBC+1,0xBE+1,0
+1013+ C632              TCNEW_1 EQU TCOLD_1
+1014+ C632 1B 21 25 29  TCNEW_2	DB 0x1A+1,0x20+1,0x24+1,0x28+1,0x2A+1,0x3A+1,0x4C+1,0x5E+1
+1014+ C636 2B 3B 4D 5F
+1015+ C63A BB BD BF 00  	DB 0xBA+1,0xBC+1,0xBE+1,0
+1016+ C63E
+1017+ C63E              EMPTYSAMORN EQU $-1
+1018+ C63E 01 00 90     	DB 1,0,0x90 ;delete #90 if you don't need default sample
+1019+ C641
+1020+ C641              ;first 12 values of tone tables (packed)
+1021+ C641
+1022+ C641 0D D8        T_PACK	DB 0x06EC*2/256,0xD8 ;#06EC*2
+1023+ C643 69           	DB 0x0755-0x06EC
+1024+ C644 70           	DB 0x07C5-0x0755
+1025+ C645 76           	DB 0x083B-0x07C5
+1026+ C646 7D           	DB 0x08B8-0x083B
+1027+ C647 85           	DB 0x093D-0x08B8
+1028+ C648 8D           	DB 0x09CA-0x093D
+1029+ C649 95           	DB 0x0A5F-0x09CA
+1030+ C64A 9D           	DB 0x0AFC-0x0A5F
+1031+ C64B A8           	DB 0x0BA4-0x0AFC
+1032+ C64C B1           	DB 0x0C55-0x0BA4
+1033+ C64D BB           	DB 0x0D10-0x0C55
+1034+ C64E 0C DA        	DB 0x066D*2/256,0xDA ;#066D*2
+1035+ C650 62           	DB 0x06CF-0x066D
+1036+ C651 68           	DB 0x0737-0x06CF
+1037+ C652 6D           	DB 0x07A4-0x0737
+1038+ C653 75           	DB 0x0819-0x07A4
+1039+ C654 7B           	DB 0x0894-0x0819
+1040+ C655 83           	DB 0x0917-0x0894
+1041+ C656 8A           	DB 0x09A1-0x0917
+1042+ C657 92           	DB 0x0A33-0x09A1
+1043+ C658 9C           	DB 0x0ACF-0x0A33
+1044+ C659 A4           	DB 0x0B73-0x0ACF
+1045+ C65A AF           	DB 0x0C22-0x0B73
+1046+ C65B B8           	DB 0x0CDA-0x0C22
+1047+ C65C 0E 08        	DB 0x0704*2/256,0x08 ;#0704*2
+1048+ C65E 6A           	DB 0x076E-0x0704
+1049+ C65F 72           	DB 0x07E0-0x076E
+1050+ C660 78           	DB 0x0858-0x07E0
+1051+ C661 7E           	DB 0x08D6-0x0858
+1052+ C662 86           	DB 0x095C-0x08D6
+1053+ C663 90           	DB 0x09EC-0x095C
+1054+ C664 96           	DB 0x0A82-0x09EC
+1055+ C665 A0           	DB 0x0B22-0x0A82
+1056+ C666 AA           	DB 0x0BCC-0x0B22
+1057+ C667 B4           	DB 0x0C80-0x0BCC
+1058+ C668 BE           	DB 0x0D3E-0x0C80
+1059+ C669 0F C0        	DB 0x07E0*2/256,0xC0 ;#07E0*2
+1060+ C66B 78           	DB 0x0858-0x07E0
+1061+ C66C 88           	DB 0x08E0-0x0858
+1062+ C66D 80           	DB 0x0960-0x08E0
+1063+ C66E 90           	DB 0x09F0-0x0960
+1064+ C66F 98           	DB 0x0A88-0x09F0
+1065+ C670 A0           	DB 0x0B28-0x0A88
+1066+ C671 B0           	DB 0x0BD8-0x0B28
+1067+ C672 A8           	DB 0x0C80-0x0BD8
+1068+ C673 E0           	DB 0x0D60-0x0C80
+1069+ C674 B0           	DB 0x0E10-0x0D60
+1070+ C675 E8           	DB 0x0EF8-0x0E10
+1071+ C676
+1072+ C676              ;vars from here can be stripped
+1073+ C676              ;you can move VARS to any other address
+1074+ C676
+1075+ C676              VARS
+1076+ C676
+1077+ C676              ;ChannelsVars
+1078+ C676              	;STRUCT	CHP
+1079+ C676              ;reset group
+1080+ C676              CHP_PsInOr	EQU 0
+1081+ C676              CHP_PsInSm	EQU 1
+1082+ C676              CHP_CrAmSl	EQU 2
+1083+ C676              CHP_CrNsSl	EQU 3
+1084+ C676              CHP_CrEnSl	EQU 4
+1085+ C676              CHP_TSlCnt	EQU 5
+1086+ C676              CHP_CrTnSl	EQU 6 ;DW
+1087+ C676              CHP_TnAcc	EQU 8 ;DW
+1088+ C676              CHP_COnOff	EQU 10
+1089+ C676              ;reset group
+1090+ C676
+1091+ C676              CHP_OnOffD	EQU 11
+1092+ C676
+1093+ C676              ;IX for PTDECOD here (+12)
+1094+ C676              CHP_OffOnD	EQU 12
+1095+ C676              CHP_OrnPtr	EQU 13 ;DW
+1096+ C676              CHP_SamPtr	EQU 15 ;DW
+1097+ C676              CHP_NNtSkp	EQU 17
+1098+ C676              CHP_Note	EQU 18
+1099+ C676              CHP_SlToNt	EQU 19
+1100+ C676              CHP_Env_En	EQU 20
+1101+ C676              CHP_Flags	EQU 21
+1102+ C676               ;Enabled - 0,SimpleGliss - 2
+1103+ C676              CHP_TnSlDl	EQU 22
+1104+ C676              CHP_TSlStp	EQU 23 ;DW
+1105+ C676              CHP_TnDelt	EQU 25 ;DW
+1106+ C676              CHP_NtSkCn	EQU 27
+1107+ C676              CHP_Volume	EQU 28
+1108+ C676
+1109+ C676              CHP	EQU CHP_Volume+1
+1110+ C676
+1111+ C676 00 00 00...  ChanA	DS CHP
+1112+ C693 00 00 00...  ChanB	DS CHP
+1113+ C6B0 00 00 00...  ChanC	DS CHP
+1114+ C6CD
+1115+ C6CD              ;GlobalVars
+1116+ C6CD 00           DelyCnt	DB 0
+1117+ C6CE 00 00        CurESld	DW 0
+1118+ C6D0 00           CurEDel	DB 0
+1119+ C6D1              Ns_Base_AddToNs
+1120+ C6D1 00           Ns_Base	DB 0
+1121+ C6D2 00           AddToNs	DB 0
+1122+ C6D3
+1123+ C6D3              AYREGS
+1124+ C6D3
+1125+ C6D3 00 00 00...  VT_	DS 256 ;CreatedVolumeTableAddress
+1126+ C7D3
+1127+ C7D3              EnvBase	EQU VT_+14
+1128+ C7D3
+1129+ C7D3              T1_	EQU VT_+16 ;Tone tables data depacked here
+1130+ C7D3
+1131+ C7D3              T_OLD_1	EQU T1_
+1132+ C7D3              T_OLD_2	EQU T_OLD_1+24
+1133+ C7D3              T_OLD_3	EQU T_OLD_2+24
+1134+ C7D3              T_OLD_0	EQU T_OLD_3+2
+1135+ C7D3              T_NEW_0	EQU T_OLD_0
+1136+ C7D3              T_NEW_1	EQU T_OLD_1
+1137+ C7D3              T_NEW_2	EQU T_NEW_0+24
+1138+ C7D3              T_NEW_3	EQU T_OLD_3
+1139+ C7D3
+1140+ C7D3 00 00 00...  NT_	DS 192 ;CreatedNoteTableAddress
+1141+ C893
+1142+ C893              ;local var
+1143+ C893              Ampl	EQU AYREGS+AmplC
+1144+ C893
+1145+ C893              VAR0END	EQU VT_+16 ;INIT zeroes from VARS to VAR0END-1
+1146+ C893
+1147+ C893              VARSEND EQU $
+1148+ C893
+1149+ C893              MDLADDR EQU $
+1150+ C893
+1151+ C893              ;Release 0 steps:
+1152+ C893              ;11.Sep.2004 - Note tables creator
+1153+ C893              ;12.Sep.2004 - Volume tables creator; INIT subroutine
+1154+ C893              ;13.Sep.2004 - Play counters, position counters
+1155+ C893              ;14.Sep.2004 - Patterns decoder subroutine
+1156+ C893              ;15.Sep.2004 - Resting (no code)
+1157+ C893              ;16.Sep.2004 - CHREGS subroutine; global debugging; 1st stable
+1158+ C893              ;version was born
+1159+ C893              ;17.Sep.2004 - Debugging and optimization. First release!
+1160+ C893              ;Release 1 steps:
+1161+ C893              ;20.Sep.2004 - local vars moved to code (selfmodified code
+1162+ C893              ;smaller and faster)
+1163+ C893              ;22.Sep.2004 - added mute sound entry at START+8; position
+1164+ C893              ;pointer moved to START+11; added setup and status byte at
+1165+ C893              ;START+10 noloop mode and loop passed flags added
+1166+ C893              ;Release 2 steps:
+1167+ C893              ;28.Sep.2004 - Optimization: code around CHREGS's volume and
+1168+ C893              ;vibrato faster now; zeroing PD_RES through stack; Ton and Ampl
+1169+ C893              ;moved from channel vars to global ones; first position selector
+1170+ C893              ;removed from INIT; optimization for packers(Ivan Roshin method)
+1171+ C893              ;Release 3 steps:
+1172+ C893              ;2.Oct.2004 - optimization in INIT and PD_LOOP (thanks to Ivan
+1173+ C893              ;Roshin)
+1174+ C893              ;4.Oct.2004 - load delay from (hl) in INIT (2 bytes shorter)
+1175+ C893              ;5.Oct.2004 - optimization in PD_LOOP (->PD_LP2)
+1176+ C893              ;7.Oct.2004 - swaping some commands for better packing
+1177+ C893              ;Release 4 steps:
+1178+ C893              ;9.Oct.2004 - optimization around LD HL,SPCCOMS (thanks to Ivan
+1179+ C893              ;Roshin); in PTDECOD swapped BC and DE to optimize C_PORTM;
+1180+ C893              ;removed sam and orn len and loop channel vars; CHREGS totally
+1181+ C893              ;optimized
+1182+ C893              ;Release 5 steps:
+1183+ C893              ;11.Oct.2004 - PD_OrSm and C_PORTM optimized; Ivan Roshin's
+1184+ C893              ;volume tables creator algorithm (51 bytes shorter than mine)
+1185+ C893              ;12.Oct.2004 - Ivan Roshin's note tables creator algorithm (74
+1186+ C893              ;bytes shorter than mine)
+1187+ C893              ;Release 6 steps:
+1188+ C893              ;14.Oct.2004 - loop and next position calculations moved to INIT
+1189+ C893              ;15.Oct.2004 - AdInPt moved to code
+1190+ C893              ;19.Oct.2004 - Env_Del moved to code
+1191+ C893              ;20.Oct.2004 - Version PUSH and POP (1 byte shorter, thanks to
+1192+ C893              ;Ivan Roshin)
+1193+ C893              ;22.Oct.2004 - Env_En moved from Flags' bit to byte (shorter and
+1194+ C893              ;faster code)
+1195+ C893              ;25.Oct.2004 - SETENV optimized
+1196+ C893              ;29.Oct.2004 - Optimized around AddToEn (SBC A,A, thanks to Ivan
+1197+ C893              ;Roshin)
+1198+ C893              ;3.Nov.2004 - Note tables data was compressed; with depacker it
+1199+ C893              ;is 9 bytes shorter than uncompressed (thanks to Ivan Roshin)
+1200+ C893              ;4.Nov.2004 - default sample and ornament both are fixed now
+1201+ C893              ;and placed into code block (6 bytes shorter)
+1202+ C893              ;7.Nov.2004 - LD A,(Ns_Base):LD L,A changed to LD HL,(Ns_Base)
+1203+ C893              ;(thanks to Dima Bystrov)
+1204+ C893              ;9.Nov.2004 - Ns_Base and AddToNs are merged to Ns_Base_AddToNs;
+1205+ C893              ;LD A,255 changed to DEC A (at start of PLAY); added ROUT_A0
+1206+ C893              ;12.Nov.2004 - NtSkCn&Volume are merged (8 bytes smaller init);
+1207+ C893              ;LD BC,T1_ changed to PUSH DE...POP BC in note table creator
+1208+ C893              ;19.Dec.2004 - NT_DATA reorganized (6 bytes shorter, thanks to
+1209+ C893              ;Ivan Roshin); C_PORTM and C_GLISS are merged via SET_STP (48
+1210+ C893              ;tacts slower, but 8 bytes smaller, thanks to Ivan Roshin)
+1211+ C893              ;Release 7 steps:
+1212+ C893              ;29.Apr.2007 - SjAsm adaptation; new 1.xx and 2.xx
+1213+ C893              ;interpretation for PT 3.7+.
+1214+ C893              ;7.Sep.2017 - Modified by Hikaru/Intense: generalized ASM syntax
+1215+ C893              ;for improved compatibility, added stack output (see SETUP byte)
+1216+ C893
+1217+ C893              ;Tests in IMMATION TESTER V1.0 by Andy Man/POS (thanks to
+1218+ C893              ;Himik's ZxZ for help):
+1219+ C893              ;Module name/author	Min tacts	Max tacts	Average
+1220+ C893              ;Spleen/Nik-O		1720		9256		5500
+1221+ C893              ;Chuta/Miguel		1720		9496		5500
+1222+ C893              ;Zhara/Macros		4536		8744		5500
+1223+ C893
+1224+ C893              ;Size:
+1225+ C893              ;Code block #676 bytes
+1226+ C893              ;Variables #21D bytes (can be stripped)
+1227+ C893              ;Size in RAM #676+#21D=#893 (2195) bytes
+1228+ C893
+1229+ C893              ;Notes:
+1230+ C893              ;Pro Tracker 3.4r can not be detected by header, so PT3.4r tone
+1231+ C893              ;tables really used only for modules of 3.3 and older versions.
+1232+ C893              END
+1233+ C893              ;	SAVEBIN "Vortex.bin",START,END-START
+1234+ C893
+# file closed: tracks/track1/VT1-mfx.asm
+   7  C893
+   8  C893              PT3Init     = PT3Player+3 	; hl = tune
+   9  C893              PT3Play     = PT3Player+5
+  10  C893              PT3Mute     = PT3Player+8
+  11  C893              PT3Set      = PT3Player+10  	; store 8 bit value here. bit 0 = 1 no loop.
+  12  C893
+  13  C893                      EXPORT PT3Init		; export so that we can use these within the code (the make file names the exported symbol file)
+  14  C893                      EXPORT PT3Play
+  15  C893                      EXPORT PT3Mute
+  16  C893                      EXPORT PT3Set
+  17  C893
+  18  C893              Track1	    incbin "Titletrack.pt3"	; audio data for first AY
+  19  DAC2                      EXPORT Track1
+  20  DAC2              End
+  21  DAC2              	SAVEBIN "./tracks/Track1.bin",Start,End-Start
+  22  DAC2
+# file closed: tracks/track1/AudioData.asm
