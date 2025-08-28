@@ -1,7 +1,29 @@
 ;monkeymcgee 2025
     device ZXSPECTRUMNEXT
+	;Music
     MMU $C000 $E000, 14*2, $C000 : INCBIN ./tracks/Track1.bin
     MMU $C000 $E000, 15*2, $C000 : INCBIN ./tracks/Track2.bin
+	;Sprite Data
+	MMU $C000 $E000, 16*2, $C000 : INCBIN ./Graphics/Sprites16x16_0.spr
+	MMU $C000 $E000, 17*2, $C000 : INCBIN ./Graphics/Sprites16x16_1.spr
+	MMU $C000 $E000, 18*2, $C000 : INCBIN ./Graphics/Sprites16x16_2.spr
+	MMU $C000 $E000, 19*2, $C000 : INCBIN ./Graphics/Sprites16x16_3.spr
+	;Tilemap Data
+	MMU $C000 $E000, 20*2, $C000 : INCBIN ./Graphics/map3_8bit_0.nxt
+	MMU $C000 $E000, 21*2, $C000 : INCBIN ./Graphics/map3_8bit_1.nxt
+	MMU $C000 $E000, 22*2, $C000 : INCBIN ./Graphics/map3_8bit_2.nxt
+	MMU $C000 $E000, 23*2, $C000 : INCBIN ./Graphics/map3_8bit_3.nxt
+
+	;RoomData
+	MMU $C000 $E000, 24*2, $C000 : INCBIN ./assets/rmsb.bin
+	MMU $C000 $E000, 24*2, $E000 : INCBIN ./assets/exits.bin
+
+
+	;INCLUDE "./libs/SpecDrum.asm"
+	;INCLUDE "./libs/Turbosound.asm"
+
+	; Enable this to show raster bars during interrupt
+	;#define _SHOW_RASTER_BARS
 
 
 	org	$8000
@@ -66,6 +88,7 @@ IM2Table      		ds 257,$81
 	INCLUDE "./libs/ScreenFunctions.asm"
     ;INCLUDE "Tiles.asm"
 	;INCLUDE "PaletteManager.asm"
+	INCLUDE "testGraphics.asm"
 CharsetULA	incbin "Graphics/Font.udg"
 
 Initialise
@@ -89,7 +112,7 @@ Initialise
 	call AllSpritesOff			; turn all sprites off
 
 	call GetcurrentHz
-
+	call ShowSprite16x16
 mainloop
     ld hl, key_scan     ; Address of the key scan routine
     ld b, 7             ; Number of colors to cycle through
