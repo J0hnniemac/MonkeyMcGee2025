@@ -12,11 +12,13 @@
 	MMU $C000 $E000, 20*2, $C000 : INCBIN ./Graphics/map3_8bit_0.nxt
 	MMU $C000 $E000, 21*2, $C000 : INCBIN ./Graphics/map3_8bit_1.nxt
 	MMU $C000 $E000, 22*2, $C000 : INCBIN ./Graphics/map3_8bit_2.nxt
-	MMU $C000 $E000, 23*2, $C000 : INCBIN ./Graphics/map3_8bit_3.nxt
+	;MMU $C000 $E000, 23*2, $C000 : INCBIN ./Graphics/map3_8bit_3.nxt
 
 	;RoomData
-	MMU $C000 $E000, 24*2, $C000 : INCBIN ./assets/rmsb.bin
-	MMU $C000 $E000, 24*2, $E000 : INCBIN ./assets/exits.bin
+	MMU $C000 $E000, 23*2, $C000 : INCBIN ./legacycode/tilesnew_0.spr
+	MMU $C000 $E000, 24*2, $C000 : INCBIN ./legacycode/tilesnew_1.spr
+	MMU $C000 $E000, 25*2, $C000 : INCBIN ./legacycode/tilesnew_2.spr
+	MMU $C000 $E000, 27*2, $C000 : INCBIN ./legacycode/rmsb.bin ; maps to 8k banks 54 and 55
 
 
 	;INCLUDE "./libs/SpecDrum.asm"
@@ -58,7 +60,7 @@ GetcurrentHz
 	INCLUDE "./libs/Defines.asm"
 	INCLUDE "./libs/DMA.asm"
 	INCLUDE "./libs/Copper.asm"
-	INCLUDE "./libs/dzx0_turbo.asm"
+;	INCLUDE "./libs/dzx0_turbo.asm"
 	DISPLAY ">---------------------- MAIN CODE --------------------<"
 	DISPLAY "-------------- Must not excede $8181            = ", $
 ;===========================================================================
@@ -75,10 +77,10 @@ IM2Table      		ds 257,$81
 ;===========================================================================
 ;INCLUDES
 ;===========================================================================
-	INCLUDE "./libs/Macros.asm"
-	INCLUDE "./libs/BankManager.asm"
+	INCLUDE "./legacycode/Macros.asm"
+	INCLUDE "./libs/BankManager2.asm"
 	;INCLUDE "./libs/AudioManager.asm" ; need a good bit of work from me
-	INCLUDE "./libs/SpriteFunctions.asm"
+;	INCLUDE "./libs/SpriteFunctions.asm"
 	;INCLUDE "./libs/FileFunctions.asm"
 	INCLUDE "./libs/InterruptHandler.asm"
 ;	INCLUDE "./libs/Input.asm"
@@ -86,9 +88,15 @@ IM2Table      		ds 257,$81
 	;INCLUDE "./libs/SpriteManager.asm"
 ;	INCLUDE "./libs/Math.asm"
 	INCLUDE "./libs/ScreenFunctions.asm"
+	INCLUDE "./legacycode/Layer2Routines.asm"
+	INCLUDE "./legacycode/drawutils.asm"
+	INCLUDE "./libs/keyboard.asm"
+	
     ;INCLUDE "Tiles.asm"
 	;INCLUDE "PaletteManager.asm"
-	INCLUDE "testGraphics.asm"
+;	INCLUDE "testGraphics.asm"
+	
+	INCLUDE "variables.asm"
 CharsetULA	incbin "Graphics/Font.udg"
 
 Initialise
@@ -97,7 +105,7 @@ Initialise
 	DisableContention
 ;	EnableSpecDrum
 ;	TurbosoundOn
-	call SetSpriteLockPort
+;	call SetSpriteLockPort
 
 	nextreg SPRITE_LAYER_CONTROL_REGISTER, GRAPHIC_PRIORITIES_USL + GRAPHIC_SPRITES_VISIBLE 	; order ULA/SPRITES/LAYER2
 	ClearULA				; clear ula
@@ -109,14 +117,18 @@ Initialise
 	;xor a:call SetTileMap
 	;call SetInitialPalette
 
-	call AllSpritesOff			; turn all sprites off
+;	call AllSpritesOff			; turn all sprites off
 
 	call GetcurrentHz
-	call ShowSprite16x16
+;	call ShowSprite16x16
+
+	call Layer2Enable
+    
+
 mainloop
     ld hl, key_scan     ; Address of the key scan routine
     ld b, 7             ; Number of colors to cycle through
-
+	
 next_color:
     ld a, (hl)          ; Load border color from table
     SetBorder        ; Set border color
@@ -125,6 +137,9 @@ next_color:
 
     call key_pressed    ; Check if a key has been pressed
     jr z, mainloop         ; If no key pressed, repeat
+	break
+	call InitRoom
+	jp mainloop
 
     ret                 ; Return from program
 

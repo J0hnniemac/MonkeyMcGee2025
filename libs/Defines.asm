@@ -155,6 +155,7 @@ MMU_REGISTER_4				equ $54		;Set a Spectrum RAM page at position 0x8000 to 0x9fff
 MMU_REGISTER_5				equ $55		;Set a Spectrum RAM page at position 0xa000 to 0xbfff
 MMU_REGISTER_6				equ $56		;Set a Spectrum RAM page at position 0xC000 to 0xDFFF	; defauly 0
 MMU_REGISTER_7				equ $57		;Set a Spectrum RAM page at position 0xE000 to 0xFFFF
+BANK_TO_E000 				EQU $57	; next reg
 VERTICAL_LINE_COUNT_OFFSET		equ $64		;Offset added to the vertical line counter affects copper, line interrupt and active line count.	
 ULA_CONTROL_REGISTER			equ $68
 DISPLAY_CONTROL_1			equ $69		;bit 7 = Enable layer 2, bit 6 = Enable ULA shadow display, bits 5:0 = Port 0xFF bits 5:0
@@ -329,3 +330,69 @@ PALETTE_4BIT_15				= 15<<4
 ;
 ;===========================================================================	
 	ENDIF
+;MEMORYPAGES
+TileBankStart	= 30
+
+T1Bank		= 30 
+T2Bank		= 31 
+T3Bank		= 32 
+T4Bank		= 33 
+T5Bank		= 34 
+T6Bank		= 35 
+T7Bank		= 36 
+T8Bank		= 37 
+
+TileBankStart	= 46
+
+T1Bank		= 46 
+T2Bank		= 47 
+T3Bank		= 48 
+T4Bank		= 49 
+T5Bank		= 50 
+T6Bank		= 51 
+T7Bank		= 52 
+T8Bank		= 53 
+Room1Bank		= 54 ; 8kbank 
+Room2Bank		= 55
+
+
+
+
+
+BANKTEMP1	= 45
+BANKTEMP2	= 46
+
+; memory locations
+
+MapData		=	$c000
+CharData:	=	$8000
+TILELOOKUP 	= $E000
+ROOMDATA 	= $E000
+STARTROOM 	= 3;3 ---laser rooms 9,13,7,11,19
+LASTROOM 	= 21
+
+MMLEFT = 0
+MMRIGHT = 8 
+BADDIEFLIPLEFT = 0
+BADDIEFLIPRIGHT = 8
+
+DIRU = 0
+DIRD = 1
+DIRL = 2
+DIRR = 3
+
+
+
+IDLEState = 1
+WALKState = 2
+JUMPState = 3
+CLIMState = 4
+CLIMIDLEState = 6
+FALLState = 5
+DEADState = 7
+BANANAANICOUNTER = 3
+KEYANICOUNTER = 3
+
+TILELOOKUPTABLEHIGHBIT = $C0
+TILELOOKUPTABLE = $C000
+ROOMSIZE = 16*11

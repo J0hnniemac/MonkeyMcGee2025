@@ -22,54 +22,63 @@
  13   C000                INCBIN ./Graphics/map3_8bit_1.nxt
  14   0000              	MMU $C000 $E000, 22*2, $C000
  14   C000                INCBIN ./Graphics/map3_8bit_2.nxt
- 15   0000              	MMU $C000 $E000, 23*2, $C000
- 15   C000                INCBIN ./Graphics/map3_8bit_3.nxt
- 16   E000
- 17   E000
- 18   E000              	;INCLUDE "./libs/SpecDrum.asm"
- 19   E000              	;INCLUDE "./libs/Turbosound.asm"
- 20   E000
- 21   E000              	; Enable this to show raster bars during interrupt
- 22   E000              	;#define _SHOW_RASTER_BARS
- 23   E000
- 24   E000
- 25   E000              	org	$8000
- 26   8000 F3           start	di
- 27   8001 31 03 82     	ld sp,StackSpace
- 28   8004 C3 CD 89     	jp Initialise
- 29   8007              ;===========================================================================
- 30   8007              ;
- 31   8007              ;===========================================================================
- 32   8007 56 30 2E 30  Version			db "V0.01"		; 4 max
- 32   800B 31
- 33   800C 00           ENUM_MAIN_STATUS	db 0
- 34   800D              STATUS_NONE		= 0
- 35   800D              STATUS_GAME		= 1
- 36   800D              STATUS_TITLE		= 2
- 37   800D
- 38   800D 00 00        TempWord 		dw 0
- 39   800F 00 00        TempWord2		dw 0
- 40   8011 00           TempByte		db 0
- 41   8012 00           TempByte2		db 0
- 42   8013 00           TempByte3		db 0
- 43   8014 00           TempByte4		db 0
- 44   8015 00           CurrentHz		db 0
- 45   8016              ;===========================================================================
- 46   8016              ;
- 47   8016              ;===========================================================================
- 48   8016              GetcurrentHz
- 49   8016 01 3B 24     	ld bc,NEXTREG_REGISTER_SELECT_PORT
- 49   8019 3E 05         ld a,PERIPHERAL_1_REGISTER
- 50   801B ED 79        	out (c),a
- 50   801D 04            inc b
- 50   801E ED 78         in a,(c)
- 50   8020 E6 04         and %00000100
- 50   8022 32 15 80      ld (CurrentHz),a
- 50   8025 C9            ret
- 51   8026              ;===========================================================================
- 52   8026              ;
- 53   8026              ;===========================================================================
- 54   8026              	INCLUDE "./libs/Defines.asm"
+ 15   0000              	;MMU $C000 $E000, 23*2, $C000 : INCBIN ./Graphics/map3_8bit_3.nxt
+ 16   0000
+ 17   0000              	;RoomData
+ 18   0000              	MMU $C000 $E000, 23*2, $C000
+ 18   C000                INCBIN ./legacycode/tilesnew_0.spr
+ 19   0000              	MMU $C000 $E000, 24*2, $C000
+ 19   C000                INCBIN ./legacycode/tilesnew_1.spr
+ 20   0000              	MMU $C000 $E000, 25*2, $C000
+ 20   C000                INCBIN ./legacycode/tilesnew_2.spr
+ 21   0000              	MMU $C000 $E000, 27*2, $C000
+ 21   C000                INCBIN ./legacycode/rmsb.bin ; maps to 8k banks 54 and 55
+ 22   CF20
+ 23   CF20
+ 24   CF20              	;INCLUDE "./libs/SpecDrum.asm"
+ 25   CF20              	;INCLUDE "./libs/Turbosound.asm"
+ 26   CF20
+ 27   CF20              	; Enable this to show raster bars during interrupt
+ 28   CF20              	;#define _SHOW_RASTER_BARS
+ 29   CF20
+ 30   CF20
+ 31   CF20              	org	$8000
+ 32   8000 F3           start	di
+ 33   8001 31 03 82     	ld sp,StackSpace
+ 34   8004 C3 EA 8E     	jp Initialise
+ 35   8007              ;===========================================================================
+ 36   8007              ;
+ 37   8007              ;===========================================================================
+ 38   8007 56 30 2E 30  Version			db "V0.01"		; 4 max
+ 38   800B 31
+ 39   800C 00           ENUM_MAIN_STATUS	db 0
+ 40   800D              STATUS_NONE		= 0
+ 41   800D              STATUS_GAME		= 1
+ 42   800D              STATUS_TITLE		= 2
+ 43   800D
+ 44   800D 00 00        TempWord 		dw 0
+ 45   800F 00 00        TempWord2		dw 0
+ 46   8011 00           TempByte		db 0
+ 47   8012 00           TempByte2		db 0
+ 48   8013 00           TempByte3		db 0
+ 49   8014 00           TempByte4		db 0
+ 50   8015 00           CurrentHz		db 0
+ 51   8016              ;===========================================================================
+ 52   8016              ;
+ 53   8016              ;===========================================================================
+ 54   8016              GetcurrentHz
+ 55   8016 01 3B 24     	ld bc,NEXTREG_REGISTER_SELECT_PORT
+ 55   8019 3E 05         ld a,PERIPHERAL_1_REGISTER
+ 56   801B ED 79        	out (c),a
+ 56   801D 04            inc b
+ 56   801E ED 78         in a,(c)
+ 56   8020 E6 04         and %00000100
+ 56   8022 32 15 80      ld (CurrentHz),a
+ 56   8025 C9            ret
+ 57   8026              ;===========================================================================
+ 58   8026              ;
+ 59   8026              ;===========================================================================
+ 60   8026              	INCLUDE "./libs/Defines.asm"
 # file opened: libs/Defines.asm
   1+  8026              	IFNDEF _DEFINES_AVAILABLE
   2+  8026
@@ -245,183 +254,249 @@
 155+  8026              MMU_REGISTER_5				equ $55		;Set a Spectrum RAM page at position 0xa000 to 0xbfff
 156+  8026              MMU_REGISTER_6				equ $56		;Set a Spectrum RAM page at position 0xC000 to 0xDFFF	; defauly 0
 157+  8026              MMU_REGISTER_7				equ $57		;Set a Spectrum RAM page at position 0xE000 to 0xFFFF
-158+  8026              VERTICAL_LINE_COUNT_OFFSET		equ $64		;Offset added to the vertical line counter affects copper, line interrupt and active line count.
-159+  8026              ULA_CONTROL_REGISTER			equ $68
-160+  8026              DISPLAY_CONTROL_1			equ $69		;bit 7 = Enable layer 2, bit 6 = Enable ULA shadow display, bits 5:0 = Port 0xFF bits 5:0
-161+  8026              LORES_CONTROL				equ $6a		;bit 5 = LoRes is Radastan mode, bit 4 = LoRes Radastan timex display file xor, bits 3-0 palette offset
-162+  8026              TILEMAP_CONTROL_REGISTER		equ $6b
-163+  8026              TILEMAP_DEFAULT_ATTRIBUTE_REGISTER	equ $6c
-164+  8026              TILEMAP_BASE_ADDRESS_REGISTER		equ $6e		;bits 5-0 = Address of tilemap in bank 5 ($40-$7f, $c0-$ff)
-165+  8026              TILEMAP_TILES_BASE_ADDRESS_REGISTER	equ $6f		;bits 5-0 = Address of tiles in bank 5 ($40-$7f, $c0-$ff)
-166+  8026              LAYER2_CONTROL_REGISTER			equ $70
-167+  8026              LAYER2_XOFFSET_MSB_REGISTER 		equ $71
-168+  8026              SPRITE_X_VALUE_REGISTER_INC		equ $75
-169+  8026              SPRITE_Y_VALUE_REGISTER_INC		equ $76
-170+  8026              SPRITE_X_MSB_AND_FLIP_REGISTER_INC	equ $77
-171+  8026              SPRITE_PATTERN_ENABLE_REGISTER_INC	equ $78
-172+  8026              SPRITE_ATTRIBUTES_REGISTER_INC		equ $79
-173+  8026              USER_REGISTER_0				equ $7f
-174+  8026
-175+  8026              ; Nextreg above here are unusable by the copper
-176+  8026              EXPANSION_BUS_ENABLE			equ $80
-177+  8026              EXPANSION_BUS_CONTROL			equ $81
-178+  8026
-179+  8026              EXPANSION_BUS_IO_PROPIGATE		equ $8a
-180+  8026              ALTERNATE_ROM				equ $8c
-181+  8026              SPEC_128_MEMORY_MAPPING			equ $8e
-182+  8026              MEMORY_MAPPING_MODE			equ $8f
-183+  8026              PI_PERIPHERAL_ENABLE			equ $a0		; 0 0 RXTX UART I2C1 0 0 SPI0
-184+  8026              PI_I2S_AUDIO_CONTROL			equ $a2
-185+  8026              PI_I2S_CLOCK_DIVIDER			equ $a3		// Demoted?
-186+  8026              ESP_WIFI_GPIO_ENABLE			equ $a8
-187+  8026              ESP_WIFI_GPIO				equ $a9
-188+  8026
-189+  8026              EXTENDED_KEYS_0				equ $b0
-190+  8026              EXTENDED_KEYS_1				equ $b1
-191+  8026              EXTENDED_MD_PAD_BUTTONS			equ $b2
-192+  8026
-193+  8026              INTERRUPT_CONTROL			equ $c0
-194+  8026              NMI_RETURN_LSB				equ $c2
-195+  8026              NMI_RETURN_MSB				equ $c3
-196+  8026              INT_EN_0				equ $c4
-197+  8026              INT_EN_1				equ $c5
-198+  8026              INT_EN_2				equ $c6
-199+  8026              INT_STATUS_0				equ $c8
-200+  8026              INT_STATUS_1				equ $c9
-201+  8026              INT_STATUS_2				equ $ca
-202+  8026              DMA_INT_EN_0				equ $cc
-203+  8026              DMA_INT_EN_1				equ $cd
-204+  8026              DMA_INT_EN_2				equ $ce
-205+  8026              ;===========================================================================
-206+  8026              ; Copper
-207+  8026              ;===========================================================================
-208+  8026              COPPER_DATA_8BIT_WRITE			equ $60
-209+  8026              COPPER_CONTROL_LO_BYTE_REGISTER		equ $61
-210+  8026              COPPER_CONTROL_HI_BYTE_REGISTER		equ $62
-211+  8026              COPPER_DATA_16BIT_WRITE			equ $63
-212+  8026              COPPER_WAIT				= %10000000
-213+  8026              ;===========================================================================
-214+  8026              ; Mem spaces
-215+  8026              ;===========================================================================
-216+  8026              ZX_SCREEN				= $4000
-217+  8026              ZX_ATTRIB				= $5800
-218+  8026              LORES_MEM_1				= $4000
-219+  8026              LORES_MEM_2				= $6000
-220+  8026              TILEMAP_DEFINITION_MEM			= $4c00
-221+  8026              TILEMAP_DATA_MEM			= $6c00
-222+  8026              ;===========================================================================
-223+  8026              ; Used with PERIPHERAL_4_REGISTER
-224+  8026              ;===========================================================================
-225+  8026              AY_STEREO_SSS				= %00000000
-226+  8026              AY_STEREO_MSS				= %00100000
-227+  8026              AY_STEREO_SMS				= %01000000
-228+  8026              AY_STEREO_MMS				= %01100000
-229+  8026              AY_STEREO_SSM				= %10000000
-230+  8026              AY_STEREO_MSM				= %10100000
-231+  8026              AY_STEREO_SMM				= %11000000
-232+  8026              AY_STEREO_MMM				= %11100000
-233+  8026
-234+  8026              SPRITE_LOCK_PORT		 	= %00010000
-235+  8026              ;===========================================================================
-236+  8026              ; Used with LAYER2_CONTROL_REGISTER
-237+  8026              ;===========================================================================
-238+  8026              LAYER_2_256x192x8			= %00000000
-239+  8026              LAYER_2_320x256x8			= %00010000
-240+  8026              LAYER_2_640x256x4			= %00100000
-241+  8026              LAYER_2_PALETTE_4BIT_00			= 0
-242+  8026              LAYER_2_PALETTE_4BIT_01			= 1
-243+  8026              LAYER_2_PALETTE_4BIT_02			= 2
-244+  8026              LAYER_2_PALETTE_4BIT_03			= 3
-245+  8026              LAYER_2_PALETTE_4BIT_04			= 4
-246+  8026              LAYER_2_PALETTE_4BIT_05			= 5
-247+  8026              LAYER_2_PALETTE_4BIT_06			= 6
-248+  8026              LAYER_2_PALETTE_4BIT_07			= 7
-249+  8026              LAYER_2_PALETTE_4BIT_08			= 8
-250+  8026              LAYER_2_PALETTE_4BIT_09			= 9
-251+  8026              LAYER_2_PALETTE_4BIT_10			= 10
-252+  8026              LAYER_2_PALETTE_4BIT_11			= 11
-253+  8026              LAYER_2_PALETTE_4BIT_12			= 12
-254+  8026              LAYER_2_PALETTE_4BIT_13			= 13
-255+  8026              LAYER_2_PALETTE_4BIT_14			= 14
-256+  8026              LAYER_2_PALETTE_4BIT_15			= 15
-257+  8026              ;===========================================================================
-258+  8026              ; Used with SPRITE_LAYER_CONTROL_REGISTER
-259+  8026              ;===========================================================================
-260+  8026              GRAPHIC_PRIORITIES_SLU			= %00000000
-261+  8026              GRAPHIC_PRIORITIES_LSU			= %00000100
-262+  8026              GRAPHIC_PRIORITIES_SUL			= %00001000
-263+  8026              GRAPHIC_PRIORITIES_LUS			= %00001100
-264+  8026              GRAPHIC_PRIORITIES_USL			= %00010000
-265+  8026              GRAPHIC_PRIORITIES_ULS			= %00010100
-266+  8026              GRPAHIC_PRIORITIES_SUL_CLAMP		= %00011000
-267+  8026              GRPAHIC_PRIORITIES_SUL_CLAMP_NEG_5	= %00011100
-268+  8026              GRAPHIC_OVER_BORDER			= %00000010
-269+  8026              GRAPHIC_SPRITE_CLIP_IN_OVER_BORDER	= %00100000
-270+  8026              GRAPHIC_LORES_MODE			= %10000000
-271+  8026              GRAPHIC_SPRITES_VISIBLE			= %00000001
-272+  8026              ;===========================================================================
-273+  8026              ; Used with PALETTE_CONTROL_REGISTER
-274+  8026              ;===========================================================================
-275+  8026              PALETTE_DISABLE_AUTO_INC		= %10000000
-276+  8026              PALETTE_SELECT_ULA_FIRST		= %00000000
-277+  8026              PALETTE_SELECT_ULA_SECOND		= %01000000
-278+  8026              PALETTE_SELECT_LAYER2_FIRST		= %00010000	; for reading and writing
-279+  8026              PALETTE_SELECT_LAYER2_SECOND		= %01010000	; for reading and writing
-280+  8026              PALETTE_SELECT_SPRITES_FIRST		= %00100000	; for reading and writing
-281+  8026              PALETTE_SELECT_SPRITES_SECOND		= %01100000	; for reading and writing
-282+  8026              PALETTE_SELECT_TILEMAP_FIRST		= %00110000	; for reading and writing
-283+  8026              PALETTE_SELECT_TILEMAP_SECOND		= %01110000	; for reading and writing
-284+  8026              PALETTE_SET_SPRITES_FIRST_PALETTE	= %00000000
-285+  8026              PALETTE_SET_SPRITES_SECOND_PALETTE	= %00001000
-286+  8026              PALETTE_SET_LAYER2_FIRST_PALETTE	= %00000000
-287+  8026              PALETTE_SET_LAYER2_SECOND_PALETTE	= %00000100
-288+  8026              PALETTE_SET_ULA_FIRST_PALETTE		= %00000000
-289+  8026              PALETTE_SET_ULA_SECOND_PALETTE		= %00000010
-290+  8026              ENABLE_ULA_NEXT_MODE			= %00000001
-291+  8026              ;===========================================================================
-292+  8026              ; used with TILEMAP_CONTROL_REGISTER
-293+  8026              ;===========================================================================
-294+  8026              TILEMAP_ENABLE 				= 1<<7
-295+  8026              TILEMAP_HIRES				= 1<<6
-296+  8026              TILEMAP_NO_ATTRIBUTES			= 1<<5
-297+  8026              TILEMAP_PALETTE_SELECT			= 1<<4
-298+  8026              TILEMAP_TEXT_MODE			= 1<<3
-299+  8026              TILEMAP_ENABLE_512_TILES		= 1<<1
-300+  8026              TILEMAP_TILEMAP_OVER_ULA		= 1<<0
-301+  8026              ;===========================================================================
-302+  8026              ; Tilemap attribute bits
-303+  8026              ;===========================================================================
-304+  8026              ; bits 7-4 = palette offset
-305+  8026              TILEMAP_ATTRIBUTE_X_MIRROR		= 1<<3
-306+  8026              TILEMAP_ATTRIBUTE_Y_MIRROR		= 1<<2
-307+  8026              TILEMAP_ATTRIBUTE_FLIP			= 1<<1
-308+  8026              TILEMAP_ULA_OVER_TILEMAP		= 1<<0
-309+  8026              ;===========================================================================
-310+  8026              ;
-311+  8026              ;===========================================================================
-312+  8026              PALETTE_4BIT_00				= 0<<4
-313+  8026              PALETTE_4BIT_01				= 1<<4
-314+  8026              PALETTE_4BIT_02				= 2<<4
-315+  8026              PALETTE_4BIT_03				= 3<<4
-316+  8026              PALETTE_4BIT_04				= 4<<4
-317+  8026              PALETTE_4BIT_05				= 5<<4
-318+  8026              PALETTE_4BIT_06				= 6<<4
-319+  8026              PALETTE_4BIT_07				= 7<<4
-320+  8026              PALETTE_4BIT_08				= 8<<4
-321+  8026              PALETTE_4BIT_09				= 9<<4
-322+  8026              PALETTE_4BIT_10				= 10<<4
-323+  8026              PALETTE_4BIT_11				= 11<<4
-324+  8026              PALETTE_4BIT_12				= 12<<4
-325+  8026              PALETTE_4BIT_13				= 13<<4
-326+  8026              PALETTE_4BIT_14				= 14<<4
-327+  8026              PALETTE_4BIT_15				= 15<<4
-328+  8026              ;===========================================================================
-329+  8026              ;
-330+  8026              ;===========================================================================
-331+  8026              	ENDIF
-332+  8026
+158+  8026              BANK_TO_E000 				EQU $57	; next reg
+159+  8026              VERTICAL_LINE_COUNT_OFFSET		equ $64		;Offset added to the vertical line counter affects copper, line interrupt and active line count.
+160+  8026              ULA_CONTROL_REGISTER			equ $68
+161+  8026              DISPLAY_CONTROL_1			equ $69		;bit 7 = Enable layer 2, bit 6 = Enable ULA shadow display, bits 5:0 = Port 0xFF bits 5:0
+162+  8026              LORES_CONTROL				equ $6a		;bit 5 = LoRes is Radastan mode, bit 4 = LoRes Radastan timex display file xor, bits 3-0 palette offset
+163+  8026              TILEMAP_CONTROL_REGISTER		equ $6b
+164+  8026              TILEMAP_DEFAULT_ATTRIBUTE_REGISTER	equ $6c
+165+  8026              TILEMAP_BASE_ADDRESS_REGISTER		equ $6e		;bits 5-0 = Address of tilemap in bank 5 ($40-$7f, $c0-$ff)
+166+  8026              TILEMAP_TILES_BASE_ADDRESS_REGISTER	equ $6f		;bits 5-0 = Address of tiles in bank 5 ($40-$7f, $c0-$ff)
+167+  8026              LAYER2_CONTROL_REGISTER			equ $70
+168+  8026              LAYER2_XOFFSET_MSB_REGISTER 		equ $71
+169+  8026              SPRITE_X_VALUE_REGISTER_INC		equ $75
+170+  8026              SPRITE_Y_VALUE_REGISTER_INC		equ $76
+171+  8026              SPRITE_X_MSB_AND_FLIP_REGISTER_INC	equ $77
+172+  8026              SPRITE_PATTERN_ENABLE_REGISTER_INC	equ $78
+173+  8026              SPRITE_ATTRIBUTES_REGISTER_INC		equ $79
+174+  8026              USER_REGISTER_0				equ $7f
+175+  8026
+176+  8026              ; Nextreg above here are unusable by the copper
+177+  8026              EXPANSION_BUS_ENABLE			equ $80
+178+  8026              EXPANSION_BUS_CONTROL			equ $81
+179+  8026
+180+  8026              EXPANSION_BUS_IO_PROPIGATE		equ $8a
+181+  8026              ALTERNATE_ROM				equ $8c
+182+  8026              SPEC_128_MEMORY_MAPPING			equ $8e
+183+  8026              MEMORY_MAPPING_MODE			equ $8f
+184+  8026              PI_PERIPHERAL_ENABLE			equ $a0		; 0 0 RXTX UART I2C1 0 0 SPI0
+185+  8026              PI_I2S_AUDIO_CONTROL			equ $a2
+186+  8026              PI_I2S_CLOCK_DIVIDER			equ $a3		// Demoted?
+187+  8026              ESP_WIFI_GPIO_ENABLE			equ $a8
+188+  8026              ESP_WIFI_GPIO				equ $a9
+189+  8026
+190+  8026              EXTENDED_KEYS_0				equ $b0
+191+  8026              EXTENDED_KEYS_1				equ $b1
+192+  8026              EXTENDED_MD_PAD_BUTTONS			equ $b2
+193+  8026
+194+  8026              INTERRUPT_CONTROL			equ $c0
+195+  8026              NMI_RETURN_LSB				equ $c2
+196+  8026              NMI_RETURN_MSB				equ $c3
+197+  8026              INT_EN_0				equ $c4
+198+  8026              INT_EN_1				equ $c5
+199+  8026              INT_EN_2				equ $c6
+200+  8026              INT_STATUS_0				equ $c8
+201+  8026              INT_STATUS_1				equ $c9
+202+  8026              INT_STATUS_2				equ $ca
+203+  8026              DMA_INT_EN_0				equ $cc
+204+  8026              DMA_INT_EN_1				equ $cd
+205+  8026              DMA_INT_EN_2				equ $ce
+206+  8026              ;===========================================================================
+207+  8026              ; Copper
+208+  8026              ;===========================================================================
+209+  8026              COPPER_DATA_8BIT_WRITE			equ $60
+210+  8026              COPPER_CONTROL_LO_BYTE_REGISTER		equ $61
+211+  8026              COPPER_CONTROL_HI_BYTE_REGISTER		equ $62
+212+  8026              COPPER_DATA_16BIT_WRITE			equ $63
+213+  8026              COPPER_WAIT				= %10000000
+214+  8026              ;===========================================================================
+215+  8026              ; Mem spaces
+216+  8026              ;===========================================================================
+217+  8026              ZX_SCREEN				= $4000
+218+  8026              ZX_ATTRIB				= $5800
+219+  8026              LORES_MEM_1				= $4000
+220+  8026              LORES_MEM_2				= $6000
+221+  8026              TILEMAP_DEFINITION_MEM			= $4c00
+222+  8026              TILEMAP_DATA_MEM			= $6c00
+223+  8026              ;===========================================================================
+224+  8026              ; Used with PERIPHERAL_4_REGISTER
+225+  8026              ;===========================================================================
+226+  8026              AY_STEREO_SSS				= %00000000
+227+  8026              AY_STEREO_MSS				= %00100000
+228+  8026              AY_STEREO_SMS				= %01000000
+229+  8026              AY_STEREO_MMS				= %01100000
+230+  8026              AY_STEREO_SSM				= %10000000
+231+  8026              AY_STEREO_MSM				= %10100000
+232+  8026              AY_STEREO_SMM				= %11000000
+233+  8026              AY_STEREO_MMM				= %11100000
+234+  8026
+235+  8026              SPRITE_LOCK_PORT		 	= %00010000
+236+  8026              ;===========================================================================
+237+  8026              ; Used with LAYER2_CONTROL_REGISTER
+238+  8026              ;===========================================================================
+239+  8026              LAYER_2_256x192x8			= %00000000
+240+  8026              LAYER_2_320x256x8			= %00010000
+241+  8026              LAYER_2_640x256x4			= %00100000
+242+  8026              LAYER_2_PALETTE_4BIT_00			= 0
+243+  8026              LAYER_2_PALETTE_4BIT_01			= 1
+244+  8026              LAYER_2_PALETTE_4BIT_02			= 2
+245+  8026              LAYER_2_PALETTE_4BIT_03			= 3
+246+  8026              LAYER_2_PALETTE_4BIT_04			= 4
+247+  8026              LAYER_2_PALETTE_4BIT_05			= 5
+248+  8026              LAYER_2_PALETTE_4BIT_06			= 6
+249+  8026              LAYER_2_PALETTE_4BIT_07			= 7
+250+  8026              LAYER_2_PALETTE_4BIT_08			= 8
+251+  8026              LAYER_2_PALETTE_4BIT_09			= 9
+252+  8026              LAYER_2_PALETTE_4BIT_10			= 10
+253+  8026              LAYER_2_PALETTE_4BIT_11			= 11
+254+  8026              LAYER_2_PALETTE_4BIT_12			= 12
+255+  8026              LAYER_2_PALETTE_4BIT_13			= 13
+256+  8026              LAYER_2_PALETTE_4BIT_14			= 14
+257+  8026              LAYER_2_PALETTE_4BIT_15			= 15
+258+  8026              ;===========================================================================
+259+  8026              ; Used with SPRITE_LAYER_CONTROL_REGISTER
+260+  8026              ;===========================================================================
+261+  8026              GRAPHIC_PRIORITIES_SLU			= %00000000
+262+  8026              GRAPHIC_PRIORITIES_LSU			= %00000100
+263+  8026              GRAPHIC_PRIORITIES_SUL			= %00001000
+264+  8026              GRAPHIC_PRIORITIES_LUS			= %00001100
+265+  8026              GRAPHIC_PRIORITIES_USL			= %00010000
+266+  8026              GRAPHIC_PRIORITIES_ULS			= %00010100
+267+  8026              GRPAHIC_PRIORITIES_SUL_CLAMP		= %00011000
+268+  8026              GRPAHIC_PRIORITIES_SUL_CLAMP_NEG_5	= %00011100
+269+  8026              GRAPHIC_OVER_BORDER			= %00000010
+270+  8026              GRAPHIC_SPRITE_CLIP_IN_OVER_BORDER	= %00100000
+271+  8026              GRAPHIC_LORES_MODE			= %10000000
+272+  8026              GRAPHIC_SPRITES_VISIBLE			= %00000001
+273+  8026              ;===========================================================================
+274+  8026              ; Used with PALETTE_CONTROL_REGISTER
+275+  8026              ;===========================================================================
+276+  8026              PALETTE_DISABLE_AUTO_INC		= %10000000
+277+  8026              PALETTE_SELECT_ULA_FIRST		= %00000000
+278+  8026              PALETTE_SELECT_ULA_SECOND		= %01000000
+279+  8026              PALETTE_SELECT_LAYER2_FIRST		= %00010000	; for reading and writing
+280+  8026              PALETTE_SELECT_LAYER2_SECOND		= %01010000	; for reading and writing
+281+  8026              PALETTE_SELECT_SPRITES_FIRST		= %00100000	; for reading and writing
+282+  8026              PALETTE_SELECT_SPRITES_SECOND		= %01100000	; for reading and writing
+283+  8026              PALETTE_SELECT_TILEMAP_FIRST		= %00110000	; for reading and writing
+284+  8026              PALETTE_SELECT_TILEMAP_SECOND		= %01110000	; for reading and writing
+285+  8026              PALETTE_SET_SPRITES_FIRST_PALETTE	= %00000000
+286+  8026              PALETTE_SET_SPRITES_SECOND_PALETTE	= %00001000
+287+  8026              PALETTE_SET_LAYER2_FIRST_PALETTE	= %00000000
+288+  8026              PALETTE_SET_LAYER2_SECOND_PALETTE	= %00000100
+289+  8026              PALETTE_SET_ULA_FIRST_PALETTE		= %00000000
+290+  8026              PALETTE_SET_ULA_SECOND_PALETTE		= %00000010
+291+  8026              ENABLE_ULA_NEXT_MODE			= %00000001
+292+  8026              ;===========================================================================
+293+  8026              ; used with TILEMAP_CONTROL_REGISTER
+294+  8026              ;===========================================================================
+295+  8026              TILEMAP_ENABLE 				= 1<<7
+296+  8026              TILEMAP_HIRES				= 1<<6
+297+  8026              TILEMAP_NO_ATTRIBUTES			= 1<<5
+298+  8026              TILEMAP_PALETTE_SELECT			= 1<<4
+299+  8026              TILEMAP_TEXT_MODE			= 1<<3
+300+  8026              TILEMAP_ENABLE_512_TILES		= 1<<1
+301+  8026              TILEMAP_TILEMAP_OVER_ULA		= 1<<0
+302+  8026              ;===========================================================================
+303+  8026              ; Tilemap attribute bits
+304+  8026              ;===========================================================================
+305+  8026              ; bits 7-4 = palette offset
+306+  8026              TILEMAP_ATTRIBUTE_X_MIRROR		= 1<<3
+307+  8026              TILEMAP_ATTRIBUTE_Y_MIRROR		= 1<<2
+308+  8026              TILEMAP_ATTRIBUTE_FLIP			= 1<<1
+309+  8026              TILEMAP_ULA_OVER_TILEMAP		= 1<<0
+310+  8026              ;===========================================================================
+311+  8026              ;
+312+  8026              ;===========================================================================
+313+  8026              PALETTE_4BIT_00				= 0<<4
+314+  8026              PALETTE_4BIT_01				= 1<<4
+315+  8026              PALETTE_4BIT_02				= 2<<4
+316+  8026              PALETTE_4BIT_03				= 3<<4
+317+  8026              PALETTE_4BIT_04				= 4<<4
+318+  8026              PALETTE_4BIT_05				= 5<<4
+319+  8026              PALETTE_4BIT_06				= 6<<4
+320+  8026              PALETTE_4BIT_07				= 7<<4
+321+  8026              PALETTE_4BIT_08				= 8<<4
+322+  8026              PALETTE_4BIT_09				= 9<<4
+323+  8026              PALETTE_4BIT_10				= 10<<4
+324+  8026              PALETTE_4BIT_11				= 11<<4
+325+  8026              PALETTE_4BIT_12				= 12<<4
+326+  8026              PALETTE_4BIT_13				= 13<<4
+327+  8026              PALETTE_4BIT_14				= 14<<4
+328+  8026              PALETTE_4BIT_15				= 15<<4
+329+  8026              ;===========================================================================
+330+  8026              ;
+331+  8026              ;===========================================================================
+332+  8026              	ENDIF
+333+  8026              ;MEMORYPAGES
+334+  8026              TileBankStart	= 30
+335+  8026
+336+  8026              T1Bank		= 30
+337+  8026              T2Bank		= 31
+338+  8026              T3Bank		= 32
+339+  8026              T4Bank		= 33
+340+  8026              T5Bank		= 34
+341+  8026              T6Bank		= 35
+342+  8026              T7Bank		= 36
+343+  8026              T8Bank		= 37
+344+  8026
+345+  8026              TileBankStart	= 46
+346+  8026
+347+  8026              T1Bank		= 46
+348+  8026              T2Bank		= 47
+349+  8026              T3Bank		= 48
+350+  8026              T4Bank		= 49
+351+  8026              T5Bank		= 50
+352+  8026              T6Bank		= 51
+353+  8026              T7Bank		= 52
+354+  8026              T8Bank		= 53
+355+  8026              Room1Bank		= 54 ; 8kbank
+356+  8026              Room2Bank		= 55
+357+  8026
+358+  8026
+359+  8026
+360+  8026
+361+  8026
+362+  8026              BANKTEMP1	= 45
+363+  8026              BANKTEMP2	= 46
+364+  8026
+365+  8026              ; memory locations
+366+  8026
+367+  8026              MapData		=	$c000
+368+  8026              CharData:	=	$8000
+369+  8026              TILELOOKUP 	= $E000
+370+  8026              ROOMDATA 	= $E000
+371+  8026              STARTROOM 	= 3;3 ---laser rooms 9,13,7,11,19
+372+  8026              LASTROOM 	= 21
+373+  8026
+374+  8026              MMLEFT = 0
+375+  8026              MMRIGHT = 8
+376+  8026              BADDIEFLIPLEFT = 0
+377+  8026              BADDIEFLIPRIGHT = 8
+378+  8026
+379+  8026              DIRU = 0
+380+  8026              DIRD = 1
+381+  8026              DIRL = 2
+382+  8026              DIRR = 3
+383+  8026
+384+  8026
+385+  8026
+386+  8026              IDLEState = 1
+387+  8026              WALKState = 2
+388+  8026              JUMPState = 3
+389+  8026              CLIMState = 4
+390+  8026              CLIMIDLEState = 6
+391+  8026              FALLState = 5
+392+  8026              DEADState = 7
+393+  8026              BANANAANICOUNTER = 3
+394+  8026              KEYANICOUNTER = 3
+395+  8026
+396+  8026              TILELOOKUPTABLEHIGHBIT = $C0
+397+  8026              TILELOOKUPTABLE = $C000
+398+  8026              ROOMSIZE = 16*11
 # file closed: libs/Defines.asm
- 55   8026              	INCLUDE "./libs/DMA.asm"
+ 61   8026              	INCLUDE "./libs/DMA.asm"
 # file opened: libs/DMA.asm
   1+  8026              ;===========================================================================
   2+  8026              ; hl = source
@@ -576,7 +651,7 @@
 147+  80D5              ;===========================================================================
 148+  80D5
 # file closed: libs/DMA.asm
- 56   80D5              	INCLUDE "./libs/Copper.asm"
+ 62   80D5              	INCLUDE "./libs/Copper.asm"
 # file opened: libs/Copper.asm
   1+  80D5              COPPER_HORIZONTAL_OFFSET 	= 0
   2+  80D5              ;===========================================================================
@@ -609,238 +684,621 @@
  25+  80FB              ;===========================================================================
  26+  80FB
 # file closed: libs/Copper.asm
- 57   80FB              	INCLUDE "./libs/dzx0_turbo.asm"
-# file opened: libs/dzx0_turbo.asm
-  1+  80FB              ; -----------------------------------------------------------------------------
-  2+  80FB              ; ZX0 decoder by Einar Saukas & introspec
-  3+  80FB              ; "Turbo" version (128 bytes, 20% faster)
-  4+  80FB              ; -----------------------------------------------------------------------------
-  5+  80FB              ; Parameters:
-  6+  80FB              ;   HL: source address (compressed data)
-  7+  80FB              ;   DE: destination address (decompressing)
-  8+  80FB              ; -----------------------------------------------------------------------------
-  9+  80FB
- 10+  80FB              dzx0:
- 11+  80FB 01 FF FF             ld      bc, $ffff               ; preserve default offset 1
- 12+  80FE ED 43 2B 81          ld      (dzx0t_last_offset+1), bc
- 13+  8102 03                   inc     bc
- 14+  8103 3E 80                ld      a, $80
- 15+  8105 18 2D                jr      dzx0t_literals
- 16+  8107              dzx0t_new_offset:
- 17+  8107 0C                   inc     c                       ; obtain offset MSB
- 18+  8108 87                   add     a, a
- 19+  8109 C2 0F 81             jp      nz, dzx0t_new_offset_skip
- 20+  810C 7E                   ld      a, (hl)                 ; load another group of 8 bits
- 21+  810D 23                   inc     hl
- 22+  810E 17                   rla
- 23+  810F              dzx0t_new_offset_skip:
- 24+  810F D4 52 81             call    nc, dzx0t_elias
- 25+  8112 08                   ex      af, af'                 ; adjust for negative offset
- 26+  8113 AF                   xor     a
- 27+  8114 91                   sub     c
- 28+  8115 C8                   ret     z                       ; check end marker
- 29+  8116 47                   ld      b, a
- 30+  8117 08                   ex      af, af'
- 31+  8118 4E                   ld      c, (hl)                 ; obtain offset LSB
- 32+  8119 23                   inc     hl
- 33+  811A CB 18                rr      b                       ; last offset bit becomes first length bit
- 34+  811C CB 19                rr      c
- 35+  811E ED 43 2B 81          ld      (dzx0t_last_offset+1), bc ; preserve new offset
- 36+  8122 01 01 00             ld      bc, 1                   ; obtain length
- 37+  8125 D4 52 81             call    nc, dzx0t_elias
- 38+  8128 03                   inc     bc
- 39+  8129              dzx0t_copy:
- 40+  8129 E5                   push    hl                      ; preserve source
- 41+  812A              dzx0t_last_offset:
- 42+  812A 21 00 00             ld      hl, 0                   ; restore offset
- 43+  812D 19                   add     hl, de                  ; calculate destination - offset
- 44+  812E ED B0                ldir                            ; copy from offset
- 45+  8130 E1                   pop     hl                      ; restore source
- 46+  8131 87                   add     a, a                    ; copy from literals or new offset?
- 47+  8132 38 D3                jr      c, dzx0t_new_offset
- 48+  8134              dzx0t_literals:
- 49+  8134 0C                   inc     c                       ; obtain length
- 50+  8135 87                   add     a, a
- 51+  8136 C2 3C 81             jp      nz, dzx0t_literals_skip
- 52+  8139 7E                   ld      a, (hl)                 ; load another group of 8 bits
- 53+  813A 23                   inc     hl
- 54+  813B 17                   rla
- 55+  813C              dzx0t_literals_skip:
- 56+  813C D4 52 81             call    nc, dzx0t_elias
- 57+  813F ED B0                ldir                            ; copy literals
- 58+  8141 87                   add     a, a                    ; copy from last offset or new offset?
- 59+  8142 38 C3                jr      c, dzx0t_new_offset
- 60+  8144 0C                   inc     c                       ; obtain length
- 61+  8145 87                   add     a, a
- 62+  8146 C2 4C 81             jp      nz, dzx0t_last_offset_skip
- 63+  8149 7E                   ld      a, (hl)                 ; load another group of 8 bits
- 64+  814A 23                   inc     hl
- 65+  814B 17                   rla
- 66+  814C              dzx0t_last_offset_skip:
- 67+  814C D4 52 81             call    nc, dzx0t_elias
- 68+  814F C3 29 81             jp      dzx0t_copy
- 69+  8152              dzx0t_elias:
- 70+  8152 87                   add     a, a                    ; interlaced Elias gamma coding
- 71+  8153 CB 11                rl      c
- 72+  8155 87                   add     a, a
- 73+  8156 30 FA                jr      nc, dzx0t_elias
- 74+  8158 C0                   ret     nz
- 75+  8159 7E                   ld      a, (hl)                 ; load another group of 8 bits
- 76+  815A 23                   inc     hl
- 77+  815B 17                   rla
- 78+  815C D8                   ret     c
- 79+  815D 87                   add     a, a
- 80+  815E CB 11                rl      c
- 81+  8160 87                   add     a, a
- 82+  8161 D8                   ret     c
- 83+  8162 87                   add     a, a
- 84+  8163 CB 11                rl      c
- 85+  8165 87                   add     a, a
- 86+  8166 D8                   ret     c
- 87+  8167 87                   add     a, a
- 88+  8168 CB 11                rl      c
- 89+  816A 87                   add     a, a
- 90+  816B D8                   ret     c
- 91+  816C              dzx0t_elias_loop:
- 92+  816C 87                   add     a, a
- 93+  816D CB 11                rl      c
- 94+  816F CB 10                rl      b
- 95+  8171 87                   add     a, a
- 96+  8172 30 F8                jr      nc, dzx0t_elias_loop
- 97+  8174 C0                   ret     nz
- 98+  8175 7E                   ld      a, (hl)                 ; load another group of 8 bits
- 99+  8176 23                   inc     hl
-100+  8177 17                   rla
-101+  8178 30 F2                jr      nc, dzx0t_elias_loop
-102+  817A C9                   ret
-103+  817B              ; -----------------------------------------------------------------------------
-104+  817B
-# file closed: libs/dzx0_turbo.asm
- 58   817B              	DISPLAY ">---------------------- MAIN CODE --------------------<"
- 59   817B              	DISPLAY "-------------- Must not excede $8181            = ", $
- 60   817B              ;===========================================================================
- 61   817B              ;
- 62   817B              ;===========================================================================
- 63   817B              	org $8181
- 64   8181 C3 07 86     IntMini jp Interrupt
- 65   8184
- 66   8184 00 00 00...  StackSpaceEnd		ds 127
- 67   8203 00           StackSpace		db 0
- 68   8204
- 69   8204 00 00 00...  	align 256
- 70   8300 81 81 81...  IM2Table      		ds 257,$81
- 71   8401              ;===========================================================================
- 72   8401              ;INCLUDES
- 73   8401              ;===========================================================================
- 74   8401              	INCLUDE "./libs/Macros.asm"
-# file opened: libs/Macros.asm
-  1+  8401              ;===========================================================================
-  2+  8401              ;   Select processor speed
-  3+  8401              ;===========================================================================
-  4+  8401              	MACRO SetNormal
-  4+  8401 ~             nextreg TURBO_CONTROL_REGISTER,%00
-  4+  8401               ENDM
-  5+  8401              	MACRO Set7mhz
-  5+  8401 ~             nextreg TURBO_CONTROL_REGISTER,%01
-  5+  8401               ENDM
-  6+  8401              	MACRO Set14mhz
-  6+  8401 ~             nextreg TURBO_CONTROL_REGISTER,%10
-  6+  8401               ENDM
-  7+  8401              	MACRO Set28mhz
-  7+  8401 ~             nextreg TURBO_CONTROL_REGISTER,%11
-  7+  8401               ENDM
-  8+  8401              ;===========================================================================
-  9+  8401              ; a = select sprite
- 10+  8401              ;===========================================================================
- 11+  8401              	MACRO SelectSprite_A
- 12+  8401 ~            		nextreg SPRITE_SELECT_REGISTER,a
- 13+  8401              	ENDM
- 14+  8401              ;===========================================================================
- 15+  8401              ; a = select sprite - use for DMA etc.
- 16+  8401              ; use with 4bit sprites.
- 17+  8401              ;===========================================================================
- 18+  8401              	MACRO SelectSpriteImage_A
- 19+  8401 ~            		rrca			; move so bit 7 is low bit 0
- 20+  8401 ~            		nextreg SPRITE_SELECT_REGISTER,a
- 21+  8401              	ENDM
- 22+  8401              ;===========================================================================
- 23+  8401              ; a = sprite to turn off
- 24+  8401              ;===========================================================================
- 25+  8401              	MACRO TurnSpriteOff
- 26+  8401 ~            		nextreg SPRITE_SELECT_REGISTER,a
- 27+  8401 ~            		nextreg SPRITE_PATTERN_ENABLE_REGISTER,0
- 28+  8401              	ENDM
- 29+  8401              ;===========================================================================
- 30+  8401              ; set offsets of layer 2
- 31+  8401              ;===========================================================================
- 32+  8401              	MACRO SetLayer2XOffset
- 32+  8401 ~             nextreg LAYER2_XOFFSET_REGISTER,a
- 32+  8401               ENDM
- 33+  8401              	MACRO SetLayer2YOffset
- 33+  8401 ~             nextreg LAYER2_YOFFSET_REGISTER,a
- 33+  8401               ENDM
- 34+  8401              ;===========================================================================
- 35+  8401              ; clear ULA
- 36+  8401              ;===========================================================================
- 37+  8401              	MACRO ClearULA
- 38+  8401 ~            		xor a
- 39+  8401 ~            		ld de,$4000
- 40+  8401 ~            		ld bc,$1800
- 41+  8401 ~            		call DMAFill
- 42+  8401              	ENDM
- 43+  8401              ;===========================================================================
- 44+  8401              ; a = attribute to clear to
- 45+  8401              ;===========================================================================
- 46+  8401              	MACRO ClearAttributes_A
- 47+  8401 ~            		ld de,ZX_ATTRIB
- 48+  8401 ~            		ld bc,$300
- 49+  8401 ~            		call DMAFill
- 50+  8401              	ENDM
- 51+  8401              ;===========================================================================
- 52+  8401              ;
- 53+  8401              ;===========================================================================
- 54+  8401              	MACRO SetBorder
- 54+  8401 ~             out (254),a
- 54+  8401               ENDM
- 55+  8401              ;===========================================================================
- 56+  8401              ; turn l2 off
- 57+  8401              ;===========================================================================
- 58+  8401              	MACRO Layer2Off
- 59+  8401 ~            		ld bc, LAYER2_ACCESS_PORT
- 59+  8401 ~             out (c),0
- 60+  8401              	ENDM
- 61+  8401              ;===========================================================================
- 62+  8401              ; remove contention
- 63+  8401              ;===========================================================================
- 64+  8401              	MACRO DisableContention
- 65+  8401 ~            		ld a,PERIPHERAL_3_REGISTER
- 66+  8401 ~            		ld bc,NEXTREG_REGISTER_SELECT_PORT
- 67+  8401 ~            		out (c),a
- 68+  8401 ~            		inc b
- 69+  8401 ~            		in a,(c)
- 70+  8401 ~            		and %10111111
- 70+  8401 ~             or %01000000
- 71+  8401 ~            		out (c),a
- 72+  8401              	ENDM
- 73+  8401              ;===========================================================================
- 74+  8401              ; Disable the MF button
- 75+  8401              ;===========================================================================
- 76+  8401              	MACRO DisableMultiface
- 77+  8401 ~            		ld bc,NEXTREG_REGISTER_SELECT_PORT
- 78+  8401 ~            		ld a,PERIPHERAL_2_REGISTER
- 79+  8401 ~            		out (c),a
- 80+  8401 ~            		inc b
- 81+  8401 ~            		in a,(c)
- 82+  8401 ~            		res 3,a
- 83+  8401 ~            		out (c),a
- 84+  8401              	ENDM
- 85+  8401              ;===========================================================================
- 86+  8401              ;
- 87+  8401              ;===========================================================================
+ 63   80FB              ;	INCLUDE "./libs/dzx0_turbo.asm"
+ 64   80FB              	DISPLAY ">---------------------- MAIN CODE --------------------<"
+ 65   80FB              	DISPLAY "-------------- Must not excede $8181            = ", $
+ 66   80FB              ;===========================================================================
+ 67   80FB              ;
+ 68   80FB              ;===========================================================================
+ 69   80FB              	org $8181
+ 70   8181 C3 5C 84     IntMini jp Interrupt
+ 71   8184
+ 72   8184 00 00 00...  StackSpaceEnd		ds 127
+ 73   8203 00           StackSpace		db 0
+ 74   8204
+ 75   8204 00 00 00...  	align 256
+ 76   8300 81 81 81...  IM2Table      		ds 257,$81
+ 77   8401              ;===========================================================================
+ 78   8401              ;INCLUDES
+ 79   8401              ;===========================================================================
+ 80   8401              	INCLUDE "./legacycode/Macros.asm"
+# file opened: legacycode/Macros.asm
+  1+  8401                     	MACRO SetAY
+  2+  8401 ~                          ld bc,TURBO_SOUND_CONTROL
+  3+  8401 ~                          or %11111100
+  4+  8401 ~                          out (c), a
+  5+  8401                     	ENDM
+  6+  8401
+  7+  8401
+  8+  8401              ;-----------------------------------
+  9+  8401              ;------ Generic helper macros ------
+ 10+  8401              ;-----------------------------------
+ 11+  8401              ;-----------
+ 12+  8401              ;   hl = origin x/y
+ 13+  8401              ;   de = end x/y
+ 14+  8401              ;----------
+ 15+  8401              	MACRO SetLayer2Clip
+ 16+  8401 ~            	        ld a,CLIP_WINDOW_REGISTER
+ 17+  8401 ~            	        ld bc,TBBLUE_REGISTER_SELECT
+ 18+  8401 ~            	        out (c),a
+ 19+  8401 ~            	        inc b
+ 20+  8401 ~            	        out (c),h
+ 21+  8401 ~            	        out (c),d
+ 22+  8401 ~            	        out (c),l
+ 23+  8401 ~            	        out (c),e
+ 24+  8401                      ENDM
+ 25+  8401              ;-----------
+ 26+  8401              ;   hl = origin x/y
+ 27+  8401              ;   de = end x/y
+ 28+  8401              ;----------
+ 29+  8401              	MACRO SetLoResClip
+ 30+  8401 ~            	        ld a,CLIP_LORES_REGISTER
+ 31+  8401 ~            	        ld bc,TBBLUE_REGISTER_SELECT
+ 32+  8401 ~            	        out (c),a
+ 33+  8401 ~            	        inc b
+ 34+  8401 ~            	        out (c),h
+ 35+  8401 ~            	        out (c),d
+ 36+  8401 ~            	        out (c),l
+ 37+  8401 ~            	        out (c),e
+ 38+  8401 ~
+ 39+  8401                      ENDM
+ 40+  8401              ;-----------
+ 41+  8401              ;   hl = origin x/y
+ 42+  8401              ;   de = end x/y
+ 43+  8401              ;----------
+ 44+  8401              	MACRO SetSpriteClip
+ 45+  8401 ~            	        ld a,CLIP_SPRITE_REGISTER
+ 46+  8401 ~            	        ld bc,TBBLUE_REGISTER_SELECT
+ 47+  8401 ~            	        out (c),a
+ 48+  8401 ~            	        inc b
+ 49+  8401 ~            	        out (c),h
+ 50+  8401 ~            	        out (c),d
+ 51+  8401 ~            	        out (c),l
+ 52+  8401 ~            	        out (c),e
+ 53+  8401                      ENDM
+ 54+  8401              ;------------
+ 55+  8401              	MACRO SetNormal
+ 56+  8401 ~            		xor a
+ 57+  8401 ~            		NEXTREG_A TURBO_CONTROL_REGISTER
+ 58+  8401              	ENDM
+ 59+  8401
+ 60+  8401              	MACRO Set7mhz
+ 61+  8401 ~            		ld a,%01
+ 62+  8401 ~            		NEXTREG_A TURBO_CONTROL_REGISTER
+ 63+  8401              	ENDM
+ 64+  8401
+ 65+  8401              	MACRO Set14mhz
+ 66+  8401 ~            		ld a,%10
+ 67+  8401 ~            		NEXTREG_A TURBO_CONTROL_REGISTER
+ 68+  8401              	ENDM
+ 69+  8401
+ 70+  8401              	MACRO Set28mhz				; not implemented currently
+ 71+  8401 ~            		ld a,%11
+ 72+  8401 ~            		NEXTREG_A TURBO_CONTROL_REGISTER
+ 73+  8401              	ENDM
+ 74+  8401
+ 75+  8401              ;---------------------
+ 76+  8401              ; set active sprite number
+ 77+  8401              ; destroys BC
+ 78+  8401              ;---------------------
+ 79+  8401              	MACRO SelectSprite_A
+ 80+  8401 ~            		ld bc,SPRITE_STATUS_SLOT_SELECT
+ 81+  8401 ~            		out (c),a
+ 82+  8401              	ENDM
+ 83+  8401
+ 84+  8401              	MACRO SelectSprite_H
+ 85+  8401 ~            		ld bc,SPRITE_STATUS_SLOT_SELECT
+ 86+  8401 ~            		out (c),h
+ 87+  8401              	ENDM
  88+  8401
-# file closed: libs/Macros.asm
- 75   8401              	INCLUDE "./libs/BankManager.asm"
-# file opened: libs/BankManager.asm
+ 89+  8401              	; a = sprite to turn off
+ 90+  8401              	MACRO TurnSpriteOff
+ 91+  8401 ~            		push bc
+ 92+  8401 ~            		ld bc,SPRITE_STATUS_SLOT_SELECT
+ 93+  8401 ~            		out (c),a	; select sprite
+ 94+  8401 ~            		xor a
+ 95+  8401 ~            		ld bc,$0057
+ 96+  8401 ~            		out (c),a
+ 96+  8401 ~             out (c),a
+ 96+  8401 ~             out (c),a
+ 96+  8401 ~             out (c),a
+ 97+  8401 ~            		pop bc
+ 98+  8401              	ENDM
+ 99+  8401
+100+  8401              	MACRO SetLayer2XOffset
+101+  8401 ~            		NEXTREG_A LAYER2_XOFFSET_REGISTER
+102+  8401              	ENDM
+103+  8401
+104+  8401              	MACRO SetLayer2YOffset
+105+  8401 ~            		NEXTREG_A LAYER2_YOFFSET_REGISTER
+106+  8401              	ENDM
+107+  8401
+108+  8401              	MACRO SetLowResXOffset
+109+  8401 ~            		NEXTREG_A LORES_XOFFSET_REGISTER
+110+  8401              	ENDM
+111+  8401
+112+  8401              	MACRO SetLowResYOffset
+113+  8401 ~            		NEXTREG_A LORES_YOFFSET_REGISTER
+114+  8401              	ENDM
+115+  8401
+116+  8401              	MACRO ClearULA
+117+  8401 ~            		ld hl,ZX_SCREEN
+118+  8401 ~            		ld de,ZX_SCREEN + 1
+119+  8401 ~            		ld bc,$1800
+120+  8401 ~            		ld (hl),l
+121+  8401 ~            		call TransferDMA
+122+  8401              	ENDM
+123+  8401
+124+  8401              	MACRO ClearLORES
+125+  8401 ~            		ld hl,LORES_MEM_1
+126+  8401 ~            		ld de,LORES_MEM_1 + 1
+127+  8401 ~            		ld bc,$1800
+128+  8401 ~            		ld (hl),l
+129+  8401 ~            		call TransferDMA
+130+  8401 ~
+131+  8401 ~            		ld hl,LORES_MEM_2
+132+  8401 ~            		ld de,LORES_MEM_2
+133+  8401 ~            		ld bc,$1800
+134+  8401 ~            		ld (hl),l
+135+  8401 ~            		call TransferDMA
+136+  8401              	ENDM
+137+  8401
+138+  8401
+139+  8401              	MACRO ClearAttributes_A
+140+  8401 ~                    	ld hl,ZX_ATTRIB
+141+  8401 ~                    	ld de,ZX_ATTRIB + 1
+142+  8401 ~            		ld bc,$2ff
+143+  8401 ~            		ld (hl),a
+144+  8401 ~            		call TransferDMA
+145+  8401              	ENDM
+146+  8401
+147+  8401              	MACRO SetBorder
+148+  8401 ~            		out (254),a
+149+  8401              	ENDM
+150+  8401
+151+  8401              	MACRO SetLoResBorder
+152+  8401 ~            	    NEXTREG_nn PALETTE_INDEX_REGISTER, 128
+153+  8401 ~            	    NEXTREG_A PALETTE_VALUE_REGISTER
+154+  8401              	ENDM
+155+  8401
+156+  8401              	MACRO Layer2Off
+157+  8401 ~            	        ld bc, LAYER2_ACCESS_PORT
+158+  8401 ~            	        xor a
+159+  8401 ~            	        out (c),a
+160+  8401                      ENDM
+161+  8401
+162+  8401              	MACRO Force50hz
+163+  8401 ~            		ld a,PERIPHERAL_1_REGISTER
+164+  8401 ~            	        ld bc,TBBLUE_REGISTER_SELECT
+165+  8401 ~            	        out (c),a
+166+  8401 ~            	        inc b
+167+  8401 ~            		in a,(c)
+167+  8401 ~             res 2,a
+167+  8401 ~             out (c),a
+168+  8401              	ENDM
+169+  8401
+170+  8401              ;-----------------------------------
+171+  8401              ;------  ED Enhanced Opcodes  ------
+172+  8401              ;-----------------------------------
+173+  8401              ; Set Next hardware register using A
+174+  8401              	MACRO NEXTREG_A register
+175+  8401 ~            	dw $92ED
+176+  8401 ~            	db register
+177+  8401              	ENDM
+178+  8401              ; Set Next hardware register using an immediate value
+179+  8401              	MACRO NEXTREG_nn register, value
+180+  8401 ~            	dw $91ED
+181+  8401 ~            	db register
+182+  8401 ~            	db value
+183+  8401              	ENDM
+184+  8401
+185+  8401              ; As LDI, if byte == A then skips byte. HL=Source, DE=Dest, BC=Count, A=Mask
+186+  8401              	MACRO LDIX
+186+  8401 ~              dw $A4ED
+186+  8401               ENDM
+187+  8401              ; As LDIR, if byte == A then Skips byte
+188+  8401              	MACRO LDIRX
+188+  8401 ~              dw $B4ED
+188+  8401                ENDM
+189+  8401
+190+  8401
+191+  8401              ; as LDD, except DE++ and if byte == A then skips byte.
+192+  8401              	MACRO LDDX
+192+  8401 ~              dw $ACED
+192+  8401                ENDM
+193+  8401              ; as LDDR, except DE++ and if byte == A then skips byte.
+194+  8401              	MACRO LDDRX
+194+  8401 ~              dw $BCED
+194+  8401                ENDM
+195+  8401              ; As LDIRX but instead of HL <= HL +1... L (2 downto 0) = E then get byte (hl) and if !=A ld (de),a then always inc de loop bc
+196+  8401              	MACRO LDPIRX
+196+  8401 ~              dw $B7ED
+196+  8401                ENDM
+197+  8401              ; as LDIR but 24 bit source pointer HLA' takes high 16 bits as address
+198+  8401              	MACRO LDIRSCALE
+198+  8401 ~              dw $B6ED
+198+  8401                ENDM				; not implemented
+199+  8401              ; DE = Y/X, returns HL as address in screen data
+200+  8401              	MACRO pixelad
+200+  8401 ~              dw $94ED
+200+  8401                ENDM
+201+  8401              ; Moves HL down one line in ULA
+202+  8401              	MACRO pixeldn
+202+  8401 ~              dw $93ED
+202+  8401                ENDM
+203+  8401              ; DE = Y/X, returns correct bit pattern for pixel in A
+204+  8401              	MACRO setae
+204+  8401 ~              dw $95ED
+204+  8401                ENDM
+205+  8401              ; D*E = DE
+206+  8401              	MACRO MUL_DE
+206+  8401 ~             dw $30ED
+206+  8401                ENDM
+207+  8401              ; HL+A = HL
+208+  8401              	MACRO ADD_HL_A
+208+  8401 ~              dw $31ED
+208+  8401                ENDM
+209+  8401              ; DE+A = DE
+210+  8401              	MACRO ADD_DE_A
+210+  8401 ~              dw $32ED
+210+  8401                ENDM
+211+  8401              ; BC+A = BC
+212+  8401              	MACRO ADD_BC_A
+212+  8401 ~              dw $33ED
+212+  8401                ENDM
+213+  8401              ; HL = HL+$XXXX
+214+  8401              	MACRO ADD_HL_nnnn data
+214+  8401 ~              dw $34ED
+214+  8401 ~              dw data
+214+  8401                ENDM
+215+  8401              ; DE = DE+$XXXX
+216+  8401              	MACRO ADD_DE_nnnn data
+216+  8401 ~              dw $35ED
+216+  8401 ~              dw data
+216+  8401                ENDM
+217+  8401              ; BC = BC+$XXXX
+218+  8401              	MACRO ADD_BC_nnnn data
+218+  8401 ~              dw $36ED
+218+  8401 ~              dw data
+218+  8401                ENDM
+219+  8401              ; Swap A bits 7-4 with A bits 3-0
+220+  8401              	MACRO SWAPNIB
+220+  8401 ~             dw $23ED
+220+  8401                ENDM
+221+  8401              ; Mirror bits of A, bit 0 goes to bit 7, 7 to 0 etc.
+222+  8401              	MACRO MIRROR_A
+222+  8401 ~              dw $24ED
+222+  8401                ENDM
+223+  8401              ; Mirror bits of DE, bit 0 goes to bit 15, 15 to 0 etc.
+224+  8401              	MACRO MIRROR_DE
+224+  8401 ~              dw $26ED
+224+  8401                ENDM
+225+  8401              ; Push 16 bit immediate value onto the stack
+226+  8401              	MACRO PUSH_nnnn data
+226+  8401 ~              dw $8AED
+226+  8401 ~              dw data
+226+  8401                ENDM
+227+  8401              ; ANDs A with $XX, sets flags but doesn't store the result in A
+228+  8401              	MACRO TEST_nn data
+228+  8401 ~              dw $27ED
+228+  8401 ~              dw data
+228+  8401                ENDM
+229+  8401
+230+  8401              ;----------------CSpect Macros
+231+  8401              ; Trigger break (use -brk in command line)
+232+  8401              	MACRO BREAK
+232+  8401 ~              	db $DD,01
+232+  8401                ENDM
+233+  8401              ; Exit CSPect (use -exit in command line)
+234+  8401              	MACRO EXIT
+234+  8401 ~              	dw $00DD
+234+  8401                ENDM
+235+  8401
+236+  8401
+237+  8401              ;AUDIO STUFF
+238+  8401
+239+  8401              	MACRO	PLAY_AFX_FRAME
+240+  8401 ~            	ld a,(SFXOn)
+241+  8401 ~            	cp 1
+242+  8401 ~            	jr nz, .skipSFX
+243+  8401 ~
+244+  8401 ~
+245+  8401 ~            	ld a, AY_SFX
+246+  8401 ~            	SetAY
+247+  8401 ~            	call AFXFRAME
+248+  8401 ~            .skipSFX
+249+  8401              	ENDM
+250+  8401
+251+  8401
+252+  8401              	MACRO	PLAY_TRACK
+253+  8401 ~                    ld a,(MusicOn)
+254+  8401 ~                    dec a
+255+  8401 ~                    jr nz,.noMusic
+256+  8401 ~            	ld a, AY_MUSIC1
+257+  8401 ~            	SetAY
+258+  8401 ~            	call PT3Play
+259+  8401 ~            .noMusic
+260+  8401              	ENDM
+261+  8401
+262+  8401              SFX_PLAYER_JUMP EQU 0
+263+  8401              SFX_BANANA_PICK	EQU 1
+264+  8401              SFX_SHIPPA_PICK EQU 2
+265+  8401              SFX_CONVEY_RUMB	EQU 3
+266+  8401              SFX_CANNON_RUMB EQU 4
+267+  8401              SFX_CANNON_FIRE	EQU 5
+268+  8401              SFX_LASERS_CRAC	EQU 6
+269+  8401              SFX_DOOR_OPEN EQU 7
+270+  8401              SFX_KEY_PICK EQU 8
+271+  8401              SFX_MMDIE EQU 9
+272+  8401              SFX_MMDROP EQU 10
+273+  8401
+274+  8401              SFX_BLANK EQU 9
+275+  8401
+276+  8401
+277+  8401              ;1. Player jump,
+278+  8401              ;2. Banana pick up,
+279+  8401              ;3. Pick up ship part,
+280+  8401              ;4. Converyor rumble,
+281+  8401              ;5. Cannon blast,
+282+  8401              ;6. Cannon blast 1,
+283+  8401              ;7.  Laser crackle,
+284+  8401              ;8. Door open,
+285+  8401              ;9.  Key pick up,
+286+  8401              ;10. Player die,
+287+  8401              ;11. Player drop down
+288+  8401
+289+  8401              	MACRO 	PLAY_SFX_PLAYER_JUMP
+290+  8401 ~            		push af
+291+  8401 ~            		exx
+292+  8401 ~            		ld a,AY_SFX
+293+  8401 ~            		SetAY
+294+  8401 ~            		ld a,SFX_PLAYER_JUMP
+295+  8401 ~            		call AFXPLAY
+296+  8401 ~            		exx
+297+  8401 ~            		pop af
+298+  8401              	ENDM
+299+  8401
+300+  8401
+301+  8401
+302+  8401              	MACRO 	PLAY_SFX_BANANA_PICK
+303+  8401 ~            		push af
+304+  8401 ~            		exx
+305+  8401 ~            		ld a,AY_SFX
+306+  8401 ~            		SetAY
+307+  8401 ~            		ld a,SFX_BANANA_PICK
+308+  8401 ~            		call AFXPLAY
+309+  8401 ~            		exx
+310+  8401 ~            		pop af
+311+  8401              	ENDM
+312+  8401
+313+  8401              	MACRO	PLAY_SFX_LASERS_CRAC
+314+  8401 ~            		push ix
+315+  8401 ~            		push af
+316+  8401 ~            		exx
+317+  8401 ~            		ld a,AY_SFX
+318+  8401 ~            		SetAY
+319+  8401 ~            		ld a,SFX_LASERS_CRAC
+320+  8401 ~            		call AFXPLAY
+321+  8401 ~            		exx
+322+  8401 ~            		pop af
+323+  8401 ~            		pop ix
+324+  8401              	ENDM
+325+  8401              	MACRO	PLAY_SFX_CANNON_RUMB
+326+  8401 ~            		push ix
+327+  8401 ~            		push af
+328+  8401 ~            		exx
+329+  8401 ~            		ld a,AY_SFX
+330+  8401 ~            		SetAY
+331+  8401 ~            		ld a,SFX_CANNON_RUMB
+332+  8401 ~            		call AFXPLAY
+333+  8401 ~            		exx
+334+  8401 ~            		pop af
+335+  8401 ~            		pop ix
+336+  8401              	ENDM
+337+  8401              	MACRO 	PLAY_SFX_DOOR_OPEN
+338+  8401 ~            		push af
+339+  8401 ~            		exx
+340+  8401 ~            		ld a,AY_SFX
+341+  8401 ~            		SetAY
+342+  8401 ~            		ld a,SFX_DOOR_OPEN
+343+  8401 ~            		call AFXPLAY
+344+  8401 ~            		exx
+345+  8401 ~            		pop af
+346+  8401              	ENDM
+347+  8401              	MACRO 	PLAY_SFX_SHIPPA_PICK
+348+  8401 ~            		push af
+349+  8401 ~            		exx
+350+  8401 ~            		ld a,AY_SFX
+351+  8401 ~            		SetAY
+352+  8401 ~            		ld a,SFX_SHIPPA_PICK
+353+  8401 ~            		call AFXPLAY
+354+  8401 ~            		exx
+355+  8401 ~            		pop af
+356+  8401              	ENDM
+357+  8401
+358+  8401              	MACRO 	PLAY_SFX_KEY_PICK
+359+  8401 ~            		push af
+360+  8401 ~            		exx
+361+  8401 ~            		ld a,AY_SFX
+362+  8401 ~            		SetAY
+363+  8401 ~            		ld a,SFX_KEY_PICK
+364+  8401 ~            		call AFXPLAY
+365+  8401 ~            		exx
+366+  8401 ~            		pop af
+367+  8401              	ENDM
+368+  8401
+369+  8401              	MACRO 	PLAY_SFX_MMDIE
+370+  8401 ~            		push af
+371+  8401 ~            		exx
+372+  8401 ~            		ld a,AY_SFX
+373+  8401 ~            		SetAY
+374+  8401 ~            		ld a,SFX_MMDIE
+375+  8401 ~            		call AFXPLAY
+376+  8401 ~            		exx
+377+  8401 ~            		pop af
+378+  8401              	ENDM
+379+  8401
+380+  8401              	MACRO 	PLAY_SFX_MMDROP
+381+  8401 ~            		push af
+382+  8401 ~            		exx
+383+  8401 ~            		ld a,AY_SFX
+384+  8401 ~            		SetAY
+385+  8401 ~            		ld a,SFX_MMDROP
+386+  8401 ~            		call AFXPLAY
+387+  8401 ~            		exx
+388+  8401 ~            		pop af
+389+  8401              	ENDM
+390+  8401
+391+  8401
+392+  8401              	MACRO	PLAY_SFX_BLANKx
+393+  8401 ~            		push ix
+394+  8401 ~            		push af
+395+  8401 ~            		exx
+396+  8401 ~            		ld a,AY_SFX
+397+  8401 ~            		SetAY
+398+  8401 ~            		ld a,SFX_BLANK
+399+  8401 ~            		call AFXPLAY
+400+  8401 ~            		ld a,AY_SFX
+401+  8401 ~            		SetAY
+402+  8401 ~            		ld a,SFX_BLANK
+403+  8401 ~            		call AFXPLAY
+404+  8401 ~            		ld a,AY_SFX
+405+  8401 ~            		SetAY
+406+  8401 ~            		ld a,SFX_BLANK
+407+  8401 ~            		call AFXPLAY
+408+  8401 ~            		exx
+409+  8401 ~            		pop af
+410+  8401 ~            		pop ix
+411+  8401              	ENDM
+412+  8401
+413+  8401
+414+  8401
+415+  8401
+416+  8401              	MACRO SAVEBANKS_PROBLEMCODE
+417+  8401 ~
+418+  8401 ~
+419+  8401 ~            	ld bc, $243b
+420+  8401 ~                    ld a, $56
+421+  8401 ~                    out (c),a
+422+  8401 ~                    ld bc, $253b
+423+  8401 ~                    in a,(c)
+424+  8401 ~                    push af ; save a
+425+  8401 ~
+426+  8401 ~                    ld bc, $243b
+427+  8401 ~                    ld a, $57
+428+  8401 ~                    out (c),a
+429+  8401 ~                    ld bc, $253b
+430+  8401 ~                    in a,(c)
+431+  8401 ~                    push af ; save a
+432+  8401 ~
+433+  8401                      ENDM
+434+  8401                      MACRO RESTOREBANKS_PROBLEMCODE
+435+  8401 ~                    pop af
+436+  8401 ~                    NEXTREG_A BANK_TO_E000
+437+  8401 ~
+438+  8401 ~                    pop af        ;ld a,0
+439+  8401 ~                    NEXTREG_A BANK_TO_C000
+440+  8401                      ENDM
+441+  8401
+442+  8401
+443+  8401
+444+  8401
+445+  8401
+446+  8401              	MACRO SAVEMUSICBANKS
+447+  8401 ~
+448+  8401 ~            	push bc
+449+  8401 ~            	push af
+450+  8401 ~
+451+  8401 ~
+452+  8401 ~            	ld bc, $243b
+453+  8401 ~                    ld a, $56
+454+  8401 ~                    out (c),a
+455+  8401 ~                    ld bc, $253b
+456+  8401 ~                    in a,(c)
+457+  8401 ~
+458+  8401 ~                    ld (mb1),a
+459+  8401 ~
+460+  8401 ~                    ld bc, $243b
+461+  8401 ~                    ld a, $57
+462+  8401 ~                    out (c),a
+463+  8401 ~                    ld bc, $253b
+464+  8401 ~                    in a,(c)
+465+  8401 ~
+466+  8401 ~                    ld (mb2),a
+467+  8401 ~
+468+  8401 ~                    pop af
+469+  8401 ~                    pop bc
+470+  8401 ~
+471+  8401                      ENDM
+472+  8401
+473+  8401                      MACRO RESTOREMUSICBANKS
+474+  8401 ~                    push af
+475+  8401 ~
+476+  8401 ~                    ld a ,(mb2)
+477+  8401 ~                    NEXTREG_A BANK_TO_E000
+478+  8401 ~                    ld a ,(mb1)
+479+  8401 ~                    NEXTREG_A BANK_TO_C000
+480+  8401 ~                    pop af
+481+  8401                      ENDM
+482+  8401
+483+  8401
+484+  8401
+485+  8401              	MACRO SAVEBANKSMEM
+486+  8401 ~            	push bc
+487+  8401 ~            	push af
+488+  8401 ~
+489+  8401 ~
+490+  8401 ~            	ld bc, $243b
+491+  8401 ~                    ld a, $56
+492+  8401 ~                    out (c),a
+493+  8401 ~                    ld bc, $253b
+494+  8401 ~                    in a,(c)
+495+  8401 ~
+496+  8401 ~                    ld (mem1),a
+497+  8401 ~
+498+  8401 ~                    ld bc, $243b
+499+  8401 ~                    ld a, $57
+500+  8401 ~                    out (c),a
+501+  8401 ~                    ld bc, $253b
+502+  8401 ~                    in a,(c)
+503+  8401 ~
+504+  8401 ~                    ld (mem2),a
+505+  8401 ~
+506+  8401 ~                    pop af
+507+  8401 ~                    pop bc
+508+  8401 ~
+509+  8401 ~
+510+  8401                      ENDM
+511+  8401
+512+  8401                      MACRO RESTOREBANKSMEM
+513+  8401 ~                    push af
+514+  8401 ~
+515+  8401 ~                    ld a ,(mem2)
+516+  8401 ~                    NEXTREG_A BANK_TO_E000
+517+  8401 ~                    ld a ,(mem1)
+518+  8401 ~                    NEXTREG_A BANK_TO_C000
+519+  8401 ~                    pop af
+520+  8401 ~
+521+  8401 ~
+522+  8401                      ENDM
+523+  8401
+524+  8401              ;===========================================================================
+525+  8401              ; remove contention
+526+  8401              ;===========================================================================
+527+  8401              	MACRO DisableContention
+528+  8401 ~            		ld a,PERIPHERAL_3_REGISTER
+529+  8401 ~            		ld bc,NEXTREG_REGISTER_SELECT_PORT
+530+  8401 ~            		out (c),a
+531+  8401 ~            		inc b
+532+  8401 ~            		in a,(c)
+533+  8401 ~            		and %10111111
+533+  8401 ~             or %01000000
+534+  8401 ~            		out (c),a
+535+  8401              	ENDM
+536+  8401
+# file closed: legacycode/Macros.asm
+ 81   8401              	INCLUDE "./libs/BankManager2.asm"
+# file opened: libs/BankManager2.asm
   1+  8401              ;===========================================================================
   2+  8401              ; Useable 1,3,4,6,7, 13+
   3+  8401              ;===========================================================================
@@ -960,713 +1418,1638 @@
  64+  844C 3C          >		inc a
  64+  844D ED 92 53    > nextreg MMU_REGISTER_3,a
  64+  8450 C9            ret
- 65+  8451 3E 05        SetTileMapBankCall	ld a,5
- 65+  8453               SetBank4000
- 65+  8453 32 03 84    >		ld (CurrentBank4000),a
- 65+  8456 87          >		add a,a
- 65+  8457 ED 92 52    > nextreg MMU_REGISTER_2,a
- 65+  845A 3C          >		inc a
- 65+  845B ED 92 53    > nextreg MMU_REGISTER_3,a
- 65+  845E C9            ret
- 66+  845F              ;===========================================================================
- 67+  845F              ; a = sprite to extract to
- 68+  845F              ; b = number of sprites to extract		; use de and avoid EXX?
- 69+  845F              ; c = bank to extract from			($c000)
- 70+  845F              ; hl = location of compressed sprites
- 71+  845F              ; hl = returned with byte after the sprite data (handy for palette)
- 72+  845F              ;===========================================================================
- 73+  845F              ExtractSprites
- 74+  845F D9           	exx
- 74+  8460               SelectSpriteImage_A
- 74+  8460 0F          >		rrca			; move so bit 7 is low bit 0
- 74+  8461 ED 92 34    >		nextreg SPRITE_SELECT_REGISTER,a
- 74+  8464 D9            exx
- 75+  8465 79           	ld a,c
- 75+  8466 CD 05 84      call SetBankC000Call
- 76+  8469 3E 01        	ld a,BANK_TEMPORARY
- 76+  846B CD 1D 84      call SetBank4000Call
- 77+  846E 11 00 40      	ld de,$4000
- 78+  8471 C5            	push bc
- 78+  8472 CD FB 80      call dzx0
- 78+  8475 C1            pop bc
- 78+  8476 E5            push hl
- 79+  8477 21 00 40      	ld hl,$4000
- 79+  847A 0E 00         ld c,0
- 79+  847C CD 91 80      call TransferDMASprite
- 80+  847F E1            	pop hl
- 80+  8480 C3 51 84      jp SetTileMapBankCall
- 81+  8483              ;===========================================================================
- 82+  8483              ;	hl = location of tiles, a = bank containing tiles (c000)
- 83+  8483              ;===========================================================================
- 84+  8483              ExtractTiles
- 85+  8483 CD 05 84     	call SetBankC000Call
- 85+  8486 3E 05         ld a,BANK_TILEMAP
- 85+  8488 CD 1D 84      call SetBank4000Call
- 86+  848B              	;ld de,TileBase:jp dzx0
- 87+  848B              ;===========================================================================
- 88+  848B              ;	a = bank ($4000) (source)
- 89+  848B              ;	set $c000 bank
- 90+  848B              ;	hl = source
- 91+  848B              ;===========================================================================
- 92+  848B              ExtractMusic
- 93+  848B CD 1D 84     	call SetBank4000Call
- 94+  848E              	;ld de,MusicAY1
- 95+  848E C3 FB 80     	jp dzx0
- 96+  8491              ;===========================================================================
- 97+  8491              ; hl = location of list
- 98+  8491              ; uses $4000 and $c000
- 99+  8491              ;===========================================================================
-100+  8491              ExtractLayer2_320_zx0
-101+  8491 E5           	push hl
-101+  8492 C1            pop bc
-101+  8493 ED 36 0A 00   add bc,10
-102+  8497
-103+  8497 3E 09        	ld a,BANK_L2_1
-103+  8499 CD 1D 84      call SetBank4000Call
-104+  849C 7E           	ld a,(hl)
-104+  849D 23            inc hl
-104+  849E 56            ld d,(hl)
-104+  849F 5F            ld e,a
-104+  84A0 23            inc hl
-104+  84A1 E5            push hl
-105+  84A2 0A           	ld a,(bc)
-105+  84A3 03            inc bc
-105+  84A4 C5            push bc
-105+  84A5 CD 05 84      call SetBankC000Call
-105+  84A8 EB            ex de,hl
-106+  84A9 11 00 40     	ld de,$4000
-106+  84AC CD FB 80      call dzx0
-107+  84AF
-108+  84AF C1           	pop bc
-108+  84B0 E1            pop hl
-109+  84B1 3E 0A        	ld a,BANK_L2_2
-109+  84B3 CD 1D 84      call SetBank4000Call
-110+  84B6 7E           	ld a,(hl)
-110+  84B7 23            inc hl
-110+  84B8 56            ld d,(hl)
-110+  84B9 5F            ld e,a
-110+  84BA 23            inc hl
-110+  84BB E5            push hl
-110+  84BC
-111+  84BC 0A           	ld a,(bc)
-111+  84BD 03            inc bc
-111+  84BE C5            push bc
-111+  84BF CD 05 84      call SetBankC000Call
-111+  84C2 EB            ex de,hl
-112+  84C3 11 00 40     	ld de,$4000
-112+  84C6 CD FB 80      call dzx0
-113+  84C9
-114+  84C9 C1           	pop bc
-114+  84CA E1            pop hl
-115+  84CB 3E 0B        	ld a,BANK_L2_3
-115+  84CD CD 1D 84      call SetBank4000Call
-116+  84D0 7E           	ld a,(hl)
-116+  84D1 23            inc hl
-116+  84D2 56            ld d,(hl)
-116+  84D3 5F            ld e,a
-116+  84D4 23            inc hl
-116+  84D5 E5            push hl
-116+  84D6
-117+  84D6 0A           	ld a,(bc)
-117+  84D7 03            inc bc
-117+  84D8 C5            push bc
-117+  84D9 CD 05 84      call SetBankC000Call
-117+  84DC EB            ex de,hl
-118+  84DD 11 00 40     	ld de,$4000
-118+  84E0 CD FB 80      call dzx0
-119+  84E3
-120+  84E3 C1           	pop bc
-120+  84E4 E1            pop hl
-121+  84E5 3E 0C        	ld a,BANK_L2_4
-121+  84E7 CD 1D 84      call SetBank4000Call
-122+  84EA 7E           	ld a,(hl)
-122+  84EB 23            inc hl
-122+  84EC 56            ld d,(hl)
-122+  84ED 5F            ld e,a
-122+  84EE 23            inc hl
-122+  84EF E5            push hl
-122+  84F0
-123+  84F0 0A           	ld a,(bc)
-123+  84F1 03            inc bc
-123+  84F2 C5            push bc
-123+  84F3 CD 05 84      call SetBankC000Call
-123+  84F6 EB            ex de,hl
-124+  84F7 11 00 40     	ld de,$4000
-124+  84FA CD FB 80      call dzx0
-125+  84FD
-126+  84FD C1           	pop bc
-126+  84FE E1            pop hl
-127+  84FF 3E 0D        	ld a,BANK_L2_5
-127+  8501 CD 1D 84      call SetBank4000Call
-128+  8504 7E           	ld a,(hl)
-128+  8505 23            inc hl
-128+  8506 56            ld d,(hl)
-128+  8507 5F            ld e,a
-128+  8508 23            inc hl
-129+  8509 0A           	ld a,(bc)
-129+  850A CD 05 84      call SetBankC000Call
-129+  850D EB            ex de,hl
-130+  850E 11 00 40     	ld de,$4000
-130+  8511 CD FB 80      call dzx0
-131+  8514
-132+  8514 3E 05        	ld a,BANK_TILEMAP
-132+  8516 C3 1D 84      jp SetBank4000Call
-133+  8519              ;===========================================================================
-134+  8519              ;
-135+  8519              ;===========================================================================
-# file closed: libs/BankManager.asm
- 76   8519              	;INCLUDE "./libs/AudioManager.asm" ; need a good bit of work from me
- 77   8519              	INCLUDE "./libs/SpriteFunctions.asm"
-# file opened: libs/SpriteFunctions.asm
-  1+  8519              ;===========================================================================
-  2+  8519              ;
-  3+  8519              ;===========================================================================
-  4+  8519              AllSpritesOff
-  5+  8519 ED 91 34 00  	nextreg SPRITE_SELECT_REGISTER,0
-  6+  851D 06 80        	ld b,128
-  7+  851F ED 91 78 00  .l	nextreg SPRITE_PATTERN_ENABLE_REGISTER_INC,0
-  8+  8523 10 FA        	djnz .l
-  9+  8525 C9           	ret
- 10+  8526              ;===========================================================================
- 11+  8526              ;
- 12+  8526              ;	a = start sprite, b = number
- 13+  8526              ;
- 14+  8526              ;===========================================================================
- 15+  8526              TurnSpritesOff
- 16+  8526 ED 92 34     	nextreg SPRITE_SELECT_REGISTER,a
- 17+  8529 ED 91 78 00  .l	nextreg SPRITE_PATTERN_ENABLE_REGISTER_INC,0
- 17+  852D 10 FA         djnz .l
- 17+  852F C9            ret
- 18+  8530              ;===========================================================================
- 19+  8530              ; de = sprite x, l = sprite y, a = image (0-127), b = flip/palette
- 20+  8530              ; destroys c/a
- 21+  8530              ;===========================================================================
- 22+  8530              SetSprite_4Bit2x2Inc
- 23+  8530 CD 4C 85     	call SetSprite_4Bit
- 23+  8533 3C            inc a
- 24+  8534 ED 35 10 00  	add de,16
- 25+  8538 CD 4C 85     	call SetSprite_4Bit
- 25+  853B 3C            inc a
- 26+  853C ED 35 F0 FF  	add de,-16
- 26+  8540 ED 34 10 00   add hl,16
- 27+  8544 CD 4C 85     	call SetSprite_4Bit
- 27+  8547 3C            inc a
- 28+  8548 ED 35 10 00  	add de,16
- 29+  854C              ; falls into SetSprite_4Bit
- 30+  854C              ;===========================================================================
- 31+  854C              ; de = sprite x, l = sprite y, a = image (0-127), b = flip/palette
- 32+  854C              ; destroys c/a
- 33+  854C              ;===========================================================================
- 34+  854C              SetSprite_4Bit
- 35+  854C F5           	push af
- 36+  854D 0F           	rrca
- 36+  854E 4F            ld c,a
- 36+  854F F6 C0         or %11000000
- 36+  8551 ED 92 38      nextreg SPRITE_PATTERN_ENABLE_REGISTER,a
- 37+  8554 79           	ld a,c
- 37+  8555 0F            rrca
- 37+  8556 F6 80         or %10000000
- 37+  8558 E6 C0         and %11000000
- 37+  855A ED 92 39      nextreg SPRITE_ATTRIBUTES_REGISTER,a
- 38+  855D 7B           	ld a,e
- 38+  855E ED 92 35      nextreg SPRITE_X_VALUE_REGISTER,a
- 39+  8561 7D           	ld a,l
- 39+  8562 ED 92 36      nextreg SPRITE_Y_VALUE_REGISTER,a
- 40+  8565 78           	ld a,b
- 40+  8566 B2            or d
- 40+  8567 ED 92 77      nextreg SPRITE_X_MSB_AND_FLIP_REGISTER_INC,a
- 41+  856A F1           	pop af
- 42+  856B C9           	ret
- 43+  856C              ;===========================================================================
- 44+  856C              SetSprite_4BitExpandedMedium
- 45+  856C 0F           	rrca
- 45+  856D 4F            ld c,a
- 45+  856E F6 C0         or %11000000
- 45+  8570 ED 92 38      nextreg SPRITE_PATTERN_ENABLE_REGISTER,a
- 46+  8573 79           	ld a,c
- 46+  8574 0F            rrca
- 46+  8575 F6 9E         or %10011110
- 46+  8577 E6 D4         and %11010100
- 46+  8579 ED 92 39      nextreg SPRITE_ATTRIBUTES_REGISTER,a
- 47+  857C 7B           	ld a,e
- 47+  857D ED 92 35      nextreg SPRITE_X_VALUE_REGISTER,a
- 48+  8580 7D           	ld a,l
- 48+  8581 ED 92 36      nextreg SPRITE_Y_VALUE_REGISTER,a
- 49+  8584 78           	ld a,b
- 49+  8585 B2            or d
- 49+  8586 ED 92 77      nextreg SPRITE_X_MSB_AND_FLIP_REGISTER_INC,a
- 50+  8589 C9           	ret
- 51+  858A              ;===========================================================================
- 52+  858A              SetSprite_4BitExpanded
- 53+  858A 0F           	rrca
- 53+  858B 4F            ld c,a
- 53+  858C F6 C0         or %11000000
- 53+  858E ED 92 38      nextreg SPRITE_PATTERN_ENABLE_REGISTER,a
- 54+  8591 79           	ld a,c
- 54+  8592 0F            rrca
- 54+  8593 F6 9E         or %10011110
- 54+  8595 E6 DE         and %11011110
- 54+  8597 ED 92 39      nextreg SPRITE_ATTRIBUTES_REGISTER,a
- 55+  859A 7B           	ld a,e
- 55+  859B ED 92 35      nextreg SPRITE_X_VALUE_REGISTER,a
- 56+  859E 7D           	ld a,l
- 56+  859F ED 92 36      nextreg SPRITE_Y_VALUE_REGISTER,a
- 57+  85A2 78           	ld a,b
- 57+  85A3 B2            or d
- 57+  85A4 ED 92 77      nextreg SPRITE_X_MSB_AND_FLIP_REGISTER_INC,a
- 58+  85A7 C9           	ret
- 59+  85A8              ;===========================================================================
- 60+  85A8              ; de = sprite x, l = sprite y, a = image, b = flip/palette
- 61+  85A8              ; destroys a
- 62+  85A8              ;===========================================================================
- 63+  85A8              SetSprite_8Bit
- 64+  85A8 F6 80        	or 128
- 64+  85AA ED 92 38      nextreg SPRITE_PATTERN_ENABLE_REGISTER,a
- 65+  85AD 7B           	ld a,e
- 65+  85AE ED 92 35      nextreg SPRITE_X_VALUE_REGISTER,a
- 66+  85B1 7D           	ld a,l
- 66+  85B2 ED 92 36      nextreg SPRITE_Y_VALUE_REGISTER,a
- 67+  85B5 78           	ld a,b
- 67+  85B6 B2            or d
- 67+  85B7 ED 92 77      nextreg SPRITE_X_MSB_AND_FLIP_REGISTER_INC,a
- 68+  85BA C9           	ret
- 69+  85BB              ;===========================================================================
- 70+  85BB              SetSprite8BitExpandedMedium
- 71+  85BB 7B           	ld a,e
- 71+  85BC ED 92 35      nextreg SPRITE_X_VALUE_REGISTER,a
- 72+  85BF 7D           	ld a,l
- 72+  85C0 ED 92 36      nextreg SPRITE_Y_VALUE_REGISTER,a
- 73+  85C3 78           	ld a,b
- 73+  85C4 B2            or d
- 73+  85C5 ED 92 37      nextreg SPRITE_X_MSB_AND_FLIP_REGISTER,a
- 74+  85C8 79           	ld a,c
- 74+  85C9 F6 C0         or 128+64
- 74+  85CB ED 92 38      nextreg SPRITE_PATTERN_ENABLE_REGISTER,a
- 75+  85CE ED 91 79 14  	nextreg SPRITE_ATTRIBUTES_REGISTER_INC,%00010100
- 76+  85D2 C9           	ret
- 77+  85D3              ;===========================================================================
- 78+  85D3              SetSprite8BitExpanded
- 79+  85D3 7B           	ld a,e
- 79+  85D4 ED 92 35      nextreg SPRITE_X_VALUE_REGISTER,a
- 80+  85D7 7D           	ld a,l
- 80+  85D8 ED 92 36      nextreg SPRITE_Y_VALUE_REGISTER,a
- 81+  85DB 78           	ld a,b
- 81+  85DC B2            or d
- 81+  85DD ED 92 37      nextreg SPRITE_X_MSB_AND_FLIP_REGISTER,a
- 82+  85E0 79           	ld a,c
- 82+  85E1 F6 C0         or 128+64
- 82+  85E3 ED 92 38      nextreg SPRITE_PATTERN_ENABLE_REGISTER,a
- 83+  85E6 ED 91 79 1E  	nextreg SPRITE_ATTRIBUTES_REGISTER_INC,%00011110
- 84+  85EA C9           	ret
- 85+  85EB              ;===========================================================================
- 86+  85EB              ;
- 87+  85EB              ;===========================================================================
- 88+  85EB              SetSpriteLockPort
- 89+  85EB 01 3B 24     	ld bc,NEXTREG_REGISTER_SELECT_PORT
- 90+  85EE 3E 09        	ld a,PERIPHERAL_4_REGISTER
- 91+  85F0 ED 79        	out (c),a
- 91+  85F2 04            inc b
- 92+  85F3 ED 78        	in a,(c)
- 92+  85F5 E6 EF         and %11101111
- 92+  85F7 F6 10         or SPRITE_LOCK_PORT
- 93+  85F9 ED 79        	out (c),a
- 94+  85FB C9           	ret
- 95+  85FC              ;===========================================================================
- 96+  85FC              ;
- 97+  85FC              ;
- 98+  85FC              ;
- 99+  85FC              ;===========================================================================
-# file closed: libs/SpriteFunctions.asm
- 78   85FC              	;INCLUDE "./libs/FileFunctions.asm"
- 79   85FC              	INCLUDE "./libs/InterruptHandler.asm"
+ 65+  8451
+# file closed: libs/BankManager2.asm
+ 82   8451              	;INCLUDE "./libs/AudioManager.asm" ; need a good bit of work from me
+ 83   8451              ;	INCLUDE "./libs/SpriteFunctions.asm"
+ 84   8451              	;INCLUDE "./libs/FileFunctions.asm"
+ 85   8451              	INCLUDE "./libs/InterruptHandler.asm"
 # file opened: libs/InterruptHandler.asm
-  1+  85FC              ;===========================================================================
-  2+  85FC              ;
-  3+  85FC              ;===========================================================================
-  4+  85FC              InitialiseInterrupts
-  5+  85FC F3                  di                   ; disable interrupts
-  6+  85FD 3E 83               ld a,IM2Table / 256
-  6+  85FF ED 47         ld i,a
-  7+  8601 ED 5E               im 2
-  8+  8603 C9                  ret
-  9+  8604              ;===========================================================================
- 10+  8604 00           OriginalBank4000	db 0
- 11+  8605 00           OriginalBank8000	db 0
- 12+  8606 00           OriginalBankC000	db 0
- 13+  8607              ;===========================================================================
- 14+  8607              ;
- 15+  8607              ;===========================================================================
- 16+  8607              Interrupt
- 17+  8607 F3           	di
- 18+  8608 F5           	push af
- 18+  8609 E5            push hl
- 18+  860A C5            push bc
- 18+  860B D5            push de
- 18+  860C DD E5         push ix
- 18+  860E FD E5         push iy  ; store everything, overzealous i admit :)
- 19+  8610 D9           	exx
- 20+  8611 08           	ex af, af
- 21+  8612 F5           	push af
- 21+  8613 E5            push hl
- 21+  8614 C5            push bc
- 21+  8615 D5            push de
- 22+  8616
- 23+  8616              	IFDEF _SHOW_RASTER_BARS
- 24+  8616 3E 06        	      ld a,YELLOW
- 24+  8618               SetBorder
- 24+  8618 D3 FE       > out (254),a
- 25+  861A              	ENDIF
- 26+  861A
- 27+  861A              	;----------------------------------
- 28+  861A              	;ld a,(CurrentBank8000):ld (OriginalBank8000),a
- 29+  861A 3A 01 84     	ld a,(CurrentBankC000)
- 29+  861D 32 06 86      ld (OriginalBankC000),a
- 30+  8620              	;ld a,(CurrentBank4000):ld (OriginalBank4000),a
- 31+  8620              	;Reset8000
- 32+  8620              	;Reset4000
- 33+  8620              	;call UpdateAudio ;jmcommented out
- 34+  8620
- 35+  8620              	;ld a,(OriginalBank4000):call SetBank4000Call
- 36+  8620              	;ld a,(OriginalBank8000):call SetBank8000Call
- 37+  8620 3A 06 86     	ld a,(OriginalBankC000)
- 37+  8623 CD 05 84      call SetBankC000Call
- 38+  8626
- 39+  8626              	IFDEF _SHOW_RASTER_BARS
- 40+  8626 3E 00        	      ld a,BLACK
- 40+  8628               SetBorder
- 40+  8628 D3 FE       > out (254),a
- 41+  862A              	ENDIF
- 42+  862A
- 43+  862A              	;----------------------------------
- 44+  862A
- 45+  862A D1           	pop de
- 45+  862B C1            pop bc
- 45+  862C E1            pop hl
- 45+  862D F1            pop af
- 46+  862E 08           	ex af, af
- 47+  862F D9           	exx
- 48+  8630 FD E1        	pop iy
- 48+  8632 DD E1         pop ix
- 48+  8634 D1            pop de
- 48+  8635 C1            pop bc
- 48+  8636 E1            pop hl
- 48+  8637 F1            pop af
- 49+  8638 FB           	ei
- 50+  8639 ED 4D        	reti
- 51+  863B              ;===========================================================================
- 52+  863B              ;
- 53+  863B              ;===========================================================================
- 54+  863B
+  1+  8451              ;===========================================================================
+  2+  8451              ;
+  3+  8451              ;===========================================================================
+  4+  8451              InitialiseInterrupts
+  5+  8451 F3                  di                   ; disable interrupts
+  6+  8452 3E 83               ld a,IM2Table / 256
+  6+  8454 ED 47         ld i,a
+  7+  8456 ED 5E               im 2
+  8+  8458 C9                  ret
+  9+  8459              ;===========================================================================
+ 10+  8459 00           OriginalBank4000	db 0
+ 11+  845A 00           OriginalBank8000	db 0
+ 12+  845B 00           OriginalBankC000	db 0
+ 13+  845C              ;===========================================================================
+ 14+  845C              ;
+ 15+  845C              ;===========================================================================
+ 16+  845C              Interrupt
+ 17+  845C F3           	di
+ 18+  845D F5           	push af
+ 18+  845E E5            push hl
+ 18+  845F C5            push bc
+ 18+  8460 D5            push de
+ 18+  8461 DD E5         push ix
+ 18+  8463 FD E5         push iy  ; store everything, overzealous i admit :)
+ 19+  8465 D9           	exx
+ 20+  8466 08           	ex af, af
+ 21+  8467 F5           	push af
+ 21+  8468 E5            push hl
+ 21+  8469 C5            push bc
+ 21+  846A D5            push de
+ 22+  846B
+ 23+  846B              	IFDEF _SHOW_RASTER_BARS
+ 24+  846B 3E 06        	      ld a,YELLOW
+ 24+  846D               SetBorder
+ 24+  846D D3 FE       >		out (254),a
+ 25+  846F              	ENDIF
+ 26+  846F
+ 27+  846F              	;----------------------------------
+ 28+  846F              	;ld a,(CurrentBank8000):ld (OriginalBank8000),a
+ 29+  846F 3A 01 84     	ld a,(CurrentBankC000)
+ 29+  8472 32 5B 84      ld (OriginalBankC000),a
+ 30+  8475              	;ld a,(CurrentBank4000):ld (OriginalBank4000),a
+ 31+  8475              	;Reset8000
+ 32+  8475              	;Reset4000
+ 33+  8475              	;call UpdateAudio ;jmcommented out
+ 34+  8475
+ 35+  8475              	;ld a,(OriginalBank4000):call SetBank4000Call
+ 36+  8475              	;ld a,(OriginalBank8000):call SetBank8000Call
+ 37+  8475 3A 5B 84     	ld a,(OriginalBankC000)
+ 37+  8478 CD 05 84      call SetBankC000Call
+ 38+  847B
+ 39+  847B              	IFDEF _SHOW_RASTER_BARS
+ 40+  847B 3E 00        	      ld a,BLACK
+ 40+  847D               SetBorder
+ 40+  847D D3 FE       >		out (254),a
+ 41+  847F              	ENDIF
+ 42+  847F
+ 43+  847F              	;----------------------------------
+ 44+  847F
+ 45+  847F D1           	pop de
+ 45+  8480 C1            pop bc
+ 45+  8481 E1            pop hl
+ 45+  8482 F1            pop af
+ 46+  8483 08           	ex af, af
+ 47+  8484 D9           	exx
+ 48+  8485 FD E1        	pop iy
+ 48+  8487 DD E1         pop ix
+ 48+  8489 D1            pop de
+ 48+  848A C1            pop bc
+ 48+  848B E1            pop hl
+ 48+  848C F1            pop af
+ 49+  848D FB           	ei
+ 50+  848E ED 4D        	reti
+ 51+  8490              ;===========================================================================
+ 52+  8490              ;
+ 53+  8490              ;===========================================================================
+ 54+  8490
 # file closed: libs/InterruptHandler.asm
- 80   863B              ;	INCLUDE "./libs/Input.asm"
- 81   863B              ;	INCLUDE "./libs/Score.asm"
- 82   863B              	;INCLUDE "./libs/SpriteManager.asm"
- 83   863B              ;	INCLUDE "./libs/Math.asm"
- 84   863B              	INCLUDE "./libs/ScreenFunctions.asm"
+ 86   8490              ;	INCLUDE "./libs/Input.asm"
+ 87   8490              ;	INCLUDE "./libs/Score.asm"
+ 88   8490              	;INCLUDE "./libs/SpriteManager.asm"
+ 89   8490              ;	INCLUDE "./libs/Math.asm"
+ 90   8490              	INCLUDE "./libs/ScreenFunctions.asm"
 # file opened: libs/ScreenFunctions.asm
-  1+  863B              ;===========================================================================
-  2+  863B              ; Vaid for the raster denoted in .wline+1
-  3+  863B              ;===========================================================================
-  4+  863B              WaitVerticalBlank
-  5+  863B 01 3B 24     	ld bc,NEXTREG_REGISTER_SELECT_PORT
-  6+  863E 3E 1E        	ld a,RASTER_LINE_MSB_REGISTER
-  6+  8640 ED 79         out (c),a
-  7+  8642 04           	inc b
-  8+  8643              .waitVlineLoop1
-  9+  8643 ED 78        	in a,(c)
-  9+  8645 E6 01         and 1
-  9+  8647 C2 43 86      jp nz,.waitVlineLoop1
- 10+  864A
- 11+  864A 05           	dec b
- 11+  864B 3E 1F         ld a,RASTER_LINE_LSB_REGISTER
- 11+  864D ED 79         out (c),a
- 12+  864F 04           	inc b
- 13+  8650              .waitVlineLoop2
- 14+  8650 ED 78        	in a,(c)
- 15+  8652 FE C0        .wline	cp 192
- 15+  8654 C2 50 86      jp nz,.waitVlineLoop2
- 16+  8657 C9           	ret
- 17+  8658              ;===========================================================================
- 18+  8658              ; reset clipping to our default
- 19+  8658              ;===========================================================================
- 20+  8658              ResetClipping
- 21+  8658 ED 91 1C 0F  	nextreg CLIP_WINDOW_CONTROL_REGISTER, %00001111
- 22+  865C ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
- 22+  8660 ED 91 19 FF   nextreg CLIP_SPRITE_REGISTER,255
- 23+  8664 ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
- 23+  8668 ED 91 19 C0   nextreg CLIP_SPRITE_REGISTER,192;-24
- 24+  866C ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
- 24+  8670 ED 91 18 FF   nextreg CLIP_LAYER2_REGISTER,255
- 25+  8674 ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
- 25+  8678 ED 91 18 BF   nextreg CLIP_LAYER2_REGISTER,191
- 26+  867C ED 91 1B 10  	nextreg CLIP_TILEMAP_REGISTER,16
- 26+  8680 ED 91 1B 8F   nextreg CLIP_TILEMAP_REGISTER,143
- 27+  8684 ED 91 1B 20  	nextreg CLIP_TILEMAP_REGISTER,32
- 27+  8688 ED 91 1B C7   nextreg CLIP_TILEMAP_REGISTER,199
- 28+  868C C9           	ret
- 29+  868D              ;===========================================================================
- 30+  868D              ; hide all (note, top left pixel will remain if coloured)
- 31+  868D              ;===========================================================================
- 32+  868D              HideAll
- 33+  868D ED 91 1C 0F  	nextreg CLIP_WINDOW_CONTROL_REGISTER, %00001111
- 34+  8691 ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
- 34+  8695 ED 91 19 00   nextreg CLIP_SPRITE_REGISTER,0
- 35+  8699 ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
- 35+  869D ED 91 19 00   nextreg CLIP_SPRITE_REGISTER,0
- 36+  86A1 ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
- 36+  86A5 ED 91 18 00   nextreg CLIP_LAYER2_REGISTER,0
- 37+  86A9 ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
- 37+  86AD ED 91 18 00   nextreg CLIP_LAYER2_REGISTER,0
- 38+  86B1 ED 91 1B 00  	nextreg CLIP_TILEMAP_REGISTER,0
- 38+  86B5 ED 91 1B 00   nextreg CLIP_TILEMAP_REGISTER,0
- 39+  86B9 ED 91 1B 00  	nextreg CLIP_TILEMAP_REGISTER,0
- 39+  86BD ED 91 1B 00   nextreg CLIP_TILEMAP_REGISTER,0
- 40+  86C1 ED 91 1A 00  	nextreg CLIP_LORES_REGISTER,0
- 40+  86C5 ED 91 1A 00   nextreg CLIP_LORES_REGISTER,0
- 41+  86C9 ED 91 1A 00  	nextreg CLIP_LORES_REGISTER,0
- 41+  86CD ED 91 1A 00   nextreg CLIP_LORES_REGISTER,0
- 42+  86D1 C9           	ret
- 43+  86D2              ;===========================================================================
- 44+  86D2              ; disable layer 2
- 45+  86D2              ;===========================================================================
- 46+  86D2 00           Layer2State db 0
- 47+  86D3              Layer2Disable
- 48+  86D3 01 3B 12     	ld bc, LAYER2_ACCESS_PORT
- 49+  86D6 ED 78        	in a,(c)
- 50+  86D8 32 D2 86     	ld (Layer2State),a  ; save the state for re-enble
- 51+  86DB E6 FE        	and %11111110
- 51+  86DD ED 79         out (c),a
- 52+  86DF C9           	ret
- 53+  86E0              ;===========================================================================
- 54+  86E0              ; enable layer 2
- 55+  86E0              ;===========================================================================
- 56+  86E0              Layer2Enable
- 57+  86E0 01 3B 12     	ld bc, LAYER2_ACCESS_PORT
- 58+  86E3 3A D2 86     	ld a,(Layer2State)
- 59+  86E6 ED 79        	out (c),a
- 60+  86E8 C9           	ret
- 61+  86E9              ;===========================================================================
- 62+  86E9              ; Clear Layer 2
- 63+  86E9              ; A = colour to clear to
- 64+  86E9              ;===========================================================================
- 65+  86E9              Cls320
- 66+  86E9 08           	ex af,af
- 66+  86EA 3E 0C         ld a,12
- 66+  86EC CD 05 84      call SetBankC000Call
- 66+  86EF 08            ex af,af
- 66+  86F0 11 00 C0      ld de,$c000
- 66+  86F3 01 00 40      ld bc,$4000
- 66+  86F6 CD B2 80      call DMAFill
- 67+  86F9 08           	ex af,af
- 67+  86FA 3E 0D         ld a,13
- 67+  86FC CD 05 84      call SetBankC000Call
- 67+  86FF 08            ex af,af
- 67+  8700 11 00 C0      ld de,$c000
- 67+  8703 01 00 40      ld bc,$4000
- 67+  8706 CD B2 80      call DMAFill
- 68+  8709              Cls256
- 69+  8709 08           	ex af,af
- 69+  870A 3E 09         ld a,9
- 69+  870C CD 05 84      call SetBankC000Call
- 69+  870F 08            ex af,af
- 69+  8710 11 00 C0      ld de,$c000
- 69+  8713 01 00 40      ld bc,$4000
- 69+  8716 CD B2 80      call DMAFill
- 70+  8719 08           	ex af,af
- 70+  871A 3E 0A         ld a,10
- 70+  871C CD 05 84      call SetBankC000Call
- 70+  871F 08            ex af,af
- 70+  8720 11 00 C0      ld de,$c000
- 70+  8723 01 00 40      ld bc,$4000
- 70+  8726 CD B2 80      call DMAFill
- 71+  8729 08           	ex af,af
- 71+  872A 3E 0B         ld a,11
- 71+  872C CD 05 84      call SetBankC000Call
- 71+  872F 08            ex af,af
- 71+  8730 11 00 C0      ld de,$c000
- 71+  8733 01 00 40      ld bc,$4000
- 71+  8736 C3 B2 80      jp DMAFill
- 72+  8739              ;===========================================================================
- 73+  8739              ; hl = value to display
- 74+  8739              ; de = y/x
- 75+  8739              ;===========================================================================
- 76+  8739              DisplayDecimal
- 77+  8739 01 10 27     	ld  bc,10000
- 77+  873C CD 55 87      call .showDigit
- 78+  873F 01 E8 03     	ld bc,1000
- 78+  8742 CD 55 87      call .showDigit
- 79+  8745 01 64 00     	ld bc,100
- 79+  8748 CD 55 87      call .showDigit
- 80+  874B 01 0A 00     	ld bc,10
- 80+  874E CD 55 87      call .showDigit
- 81+  8751 7D           	ld a,l
- 81+  8752 C3 5F 87      jp .showChar
- 82+  8755              .showDigit
- 83+  8755 3E FF        	ld  a,-1
- 84+  8757              .incDigit
- 85+  8757 3C           	inc a
- 86+  8758 B7           	or a
- 87+  8759 ED 42        	sbc hl,bc
- 88+  875B D2 57 87     	jp nc,.incDigit
- 89+  875E 09           	add hl,bc
- 90+  875F              .showChar
- 91+  875F E5 D5        	push hl,de
- 92+  8761 5F           	ld e,a
- 93+  8762
- 94+  8762 DD 21 C5 87  	ld ix,CharsetULA
- 95+  8766 CB 23        	sla e
- 95+  8768 CB 23         sla e
- 95+  876A CB 23         sla e
- 96+  876C 16 00        	ld d,0
- 96+  876E DD 19         add ix,de
- 97+  8770 D1           	pop de
- 98+  8771
- 99+  8771 ED 94        	pixelad     ; hl = adress
-100+  8773 06 08        	ld b,8
-101+  8775              .showCharLoop
-102+  8775 DD 7E 00     	ld a,(ix+0)
-102+  8778 77            ld (hl),a
-102+  8779 DD 23         inc ix
-102+  877B ED 93         pixeldn
-102+  877D 10 F6         djnz .showCharLoop
-103+  877F 7B           	ld a,e
-103+  8780 C6 08         add a,8
-103+  8782 5F            ld e,a
-104+  8783 E1           	pop hl
-105+  8784 C9           	ret
-106+  8785              ;===========================================================================
-107+  8785              ;
-108+  8785              ;===========================================================================
-109+  8785
+  1+  8490              ;===========================================================================
+  2+  8490              ; Vaid for the raster denoted in .wline+1
+  3+  8490              ;===========================================================================
+  4+  8490              WaitVerticalBlank
+  5+  8490 01 3B 24     	ld bc,NEXTREG_REGISTER_SELECT_PORT
+  6+  8493 3E 1E        	ld a,RASTER_LINE_MSB_REGISTER
+  6+  8495 ED 79         out (c),a
+  7+  8497 04           	inc b
+  8+  8498              .waitVlineLoop1
+  9+  8498 ED 78        	in a,(c)
+  9+  849A E6 01         and 1
+  9+  849C C2 98 84      jp nz,.waitVlineLoop1
+ 10+  849F
+ 11+  849F 05           	dec b
+ 11+  84A0 3E 1F         ld a,RASTER_LINE_LSB_REGISTER
+ 11+  84A2 ED 79         out (c),a
+ 12+  84A4 04           	inc b
+ 13+  84A5              .waitVlineLoop2
+ 14+  84A5 ED 78        	in a,(c)
+ 15+  84A7 FE C0        .wline	cp 192
+ 15+  84A9 C2 A5 84      jp nz,.waitVlineLoop2
+ 16+  84AC C9           	ret
+ 17+  84AD              ;===========================================================================
+ 18+  84AD              ; reset clipping to our default
+ 19+  84AD              ;===========================================================================
+ 20+  84AD              ResetClipping
+ 21+  84AD ED 91 1C 0F  	nextreg CLIP_WINDOW_CONTROL_REGISTER, %00001111
+ 22+  84B1 ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
+ 22+  84B5 ED 91 19 FF   nextreg CLIP_SPRITE_REGISTER,255
+ 23+  84B9 ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
+ 23+  84BD ED 91 19 C0   nextreg CLIP_SPRITE_REGISTER,192;-24
+ 24+  84C1 ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
+ 24+  84C5 ED 91 18 FF   nextreg CLIP_LAYER2_REGISTER,255
+ 25+  84C9 ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
+ 25+  84CD ED 91 18 BF   nextreg CLIP_LAYER2_REGISTER,191
+ 26+  84D1 ED 91 1B 10  	nextreg CLIP_TILEMAP_REGISTER,16
+ 26+  84D5 ED 91 1B 8F   nextreg CLIP_TILEMAP_REGISTER,143
+ 27+  84D9 ED 91 1B 20  	nextreg CLIP_TILEMAP_REGISTER,32
+ 27+  84DD ED 91 1B C7   nextreg CLIP_TILEMAP_REGISTER,199
+ 28+  84E1 C9           	ret
+ 29+  84E2              ;===========================================================================
+ 30+  84E2              ; hide all (note, top left pixel will remain if coloured)
+ 31+  84E2              ;===========================================================================
+ 32+  84E2              HideAll
+ 33+  84E2 ED 91 1C 0F  	nextreg CLIP_WINDOW_CONTROL_REGISTER, %00001111
+ 34+  84E6 ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
+ 34+  84EA ED 91 19 00   nextreg CLIP_SPRITE_REGISTER,0
+ 35+  84EE ED 91 19 00  	nextreg CLIP_SPRITE_REGISTER,0
+ 35+  84F2 ED 91 19 00   nextreg CLIP_SPRITE_REGISTER,0
+ 36+  84F6 ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
+ 36+  84FA ED 91 18 00   nextreg CLIP_LAYER2_REGISTER,0
+ 37+  84FE ED 91 18 00  	nextreg CLIP_LAYER2_REGISTER,0
+ 37+  8502 ED 91 18 00   nextreg CLIP_LAYER2_REGISTER,0
+ 38+  8506 ED 91 1B 00  	nextreg CLIP_TILEMAP_REGISTER,0
+ 38+  850A ED 91 1B 00   nextreg CLIP_TILEMAP_REGISTER,0
+ 39+  850E ED 91 1B 00  	nextreg CLIP_TILEMAP_REGISTER,0
+ 39+  8512 ED 91 1B 00   nextreg CLIP_TILEMAP_REGISTER,0
+ 40+  8516 ED 91 1A 00  	nextreg CLIP_LORES_REGISTER,0
+ 40+  851A ED 91 1A 00   nextreg CLIP_LORES_REGISTER,0
+ 41+  851E ED 91 1A 00  	nextreg CLIP_LORES_REGISTER,0
+ 41+  8522 ED 91 1A 00   nextreg CLIP_LORES_REGISTER,0
+ 42+  8526 C9           	ret
+ 43+  8527              ;===========================================================================
+ 44+  8527              ; disable layer 2
+ 45+  8527              ;===========================================================================
+ 46+  8527 00           Layer2State db 0
+ 47+  8528              Layer2Disable
+ 48+  8528 01 3B 12     	ld bc, LAYER2_ACCESS_PORT
+ 49+  852B ED 78        	in a,(c)
+ 50+  852D 32 27 85     	ld (Layer2State),a  ; save the state for re-enble
+ 51+  8530 E6 FE        	and %11111110
+ 51+  8532 ED 79         out (c),a
+ 52+  8534 C9           	ret
+ 53+  8535              ;===========================================================================
+ 54+  8535              ; enable layer 2
+ 55+  8535              ;===========================================================================
+ 56+  8535              Layer2Enable
+ 57+  8535 01 3B 12     	ld bc, LAYER2_ACCESS_PORT
+ 58+  8538 3A 27 85     	ld a,(Layer2State)
+ 59+  853B ED 79        	out (c),a
+ 60+  853D C9           	ret
+ 61+  853E              ;===========================================================================
+ 62+  853E              ; Clear Layer 2
+ 63+  853E              ; A = colour to clear to
+ 64+  853E              ;===========================================================================
+ 65+  853E              Cls320
+ 66+  853E 08           	ex af,af
+ 66+  853F 3E 0C         ld a,12
+ 66+  8541 CD 05 84      call SetBankC000Call
+ 66+  8544 08            ex af,af
+ 66+  8545 11 00 C0      ld de,$c000
+ 66+  8548 01 00 40      ld bc,$4000
+ 66+  854B CD B2 80      call DMAFill
+ 67+  854E 08           	ex af,af
+ 67+  854F 3E 0D         ld a,13
+ 67+  8551 CD 05 84      call SetBankC000Call
+ 67+  8554 08            ex af,af
+ 67+  8555 11 00 C0      ld de,$c000
+ 67+  8558 01 00 40      ld bc,$4000
+ 67+  855B CD B2 80      call DMAFill
+ 68+  855E              Cls256
+ 69+  855E 08           	ex af,af
+ 69+  855F 3E 09         ld a,9
+ 69+  8561 CD 05 84      call SetBankC000Call
+ 69+  8564 08            ex af,af
+ 69+  8565 11 00 C0      ld de,$c000
+ 69+  8568 01 00 40      ld bc,$4000
+ 69+  856B CD B2 80      call DMAFill
+ 70+  856E 08           	ex af,af
+ 70+  856F 3E 0A         ld a,10
+ 70+  8571 CD 05 84      call SetBankC000Call
+ 70+  8574 08            ex af,af
+ 70+  8575 11 00 C0      ld de,$c000
+ 70+  8578 01 00 40      ld bc,$4000
+ 70+  857B CD B2 80      call DMAFill
+ 71+  857E 08           	ex af,af
+ 71+  857F 3E 0B         ld a,11
+ 71+  8581 CD 05 84      call SetBankC000Call
+ 71+  8584 08            ex af,af
+ 71+  8585 11 00 C0      ld de,$c000
+ 71+  8588 01 00 40      ld bc,$4000
+ 71+  858B C3 B2 80      jp DMAFill
+ 72+  858E              ;===========================================================================
+ 73+  858E              ; hl = value to display
+ 74+  858E              ; de = y/x
+ 75+  858E              ;===========================================================================
+ 76+  858E              DisplayDecimal
+ 77+  858E 01 10 27     	ld  bc,10000
+ 77+  8591 CD AA 85      call .showDigit
+ 78+  8594 01 E8 03     	ld bc,1000
+ 78+  8597 CD AA 85      call .showDigit
+ 79+  859A 01 64 00     	ld bc,100
+ 79+  859D CD AA 85      call .showDigit
+ 80+  85A0 01 0A 00     	ld bc,10
+ 80+  85A3 CD AA 85      call .showDigit
+ 81+  85A6 7D           	ld a,l
+ 81+  85A7 C3 B4 85      jp .showChar
+ 82+  85AA              .showDigit
+ 83+  85AA 3E FF        	ld  a,-1
+ 84+  85AC              .incDigit
+ 85+  85AC 3C           	inc a
+ 86+  85AD B7           	or a
+ 87+  85AE ED 42        	sbc hl,bc
+ 88+  85B0 D2 AC 85     	jp nc,.incDigit
+ 89+  85B3 09           	add hl,bc
+ 90+  85B4              .showChar
+ 91+  85B4 E5 D5        	push hl,de
+ 92+  85B6 5F           	ld e,a
+ 93+  85B7
+ 94+  85B7 DD 21 E2 8C  	ld ix,CharsetULA
+ 95+  85BB CB 23        	sla e
+ 95+  85BD CB 23         sla e
+ 95+  85BF CB 23         sla e
+ 96+  85C1 16 00        	ld d,0
+ 96+  85C3 DD 19         add ix,de
+ 97+  85C5 D1           	pop de
+ 98+  85C6
+ 99+  85C6              	pixelad     ; hl = adress
+ 99+  85C6 ED 94       >  dw $94ED
+100+  85C8 06 08        	ld b,8
+101+  85CA              .showCharLoop
+102+  85CA DD 7E 00     	ld a,(ix+0)
+102+  85CD 77            ld (hl),a
+102+  85CE DD 23         inc ix
+102+  85D0               pixeldn
+102+  85D0 ED 93       >  dw $93ED
+102+  85D2 10 F6         djnz .showCharLoop
+103+  85D4 7B           	ld a,e
+103+  85D5 C6 08         add a,8
+103+  85D7 5F            ld e,a
+104+  85D8 E1           	pop hl
+105+  85D9 C9           	ret
+106+  85DA              ;===========================================================================
+107+  85DA              ;
+108+  85DA              ;===========================================================================
+109+  85DA
 # file closed: libs/ScreenFunctions.asm
- 85   8785                  ;INCLUDE "Tiles.asm"
- 86   8785              	;INCLUDE "PaletteManager.asm"
- 87   8785              	INCLUDE "testGraphics.asm"
-# file opened: testGraphics.asm
-  1+  8785              ;testGraphics.asm
-  2+  8785
-  3+  8785              ; Routine to display a 16x16 sprite from MMU bank 16
-  4+  8785              ShowSprite16x16:
-  5+  8785                  ; Set up MMU so bank 16 is mapped to $C000-$E000
-  6+  8785 3E 20            ld a, 16*2          ; Bank number (16), times 2 for 8K pages
-  7+  8787 01 3B 12         ld bc, $123B        ; MMU slot 5 ($C000-$E000)
-  8+  878A ED 79            out (c), a
-  9+  878C
- 10+  878C                  ; Set up Sprite 0
- 11+  878C 3E 00            ld a, 0             ; Sprite number 0
- 12+  878E 01 3B 30         ld bc, $303B        ; Sprite number register
- 13+  8791 ED 79            out (c), a
- 14+  8793
- 15+  8793                  ; Set X position
- 16+  8793 3E 64            ld a, 100           ; X position (example)
- 17+  8795 01 3B 31         ld bc, $313B        ; Sprite X low
- 18+  8798 ED 79            out (c), a
- 19+  879A 3E 00            ld a, 0             ; X high
- 20+  879C 01 3B 32         ld bc, $323B        ; Sprite X high
- 21+  879F ED 79            out (c), a
- 22+  87A1
- 23+  87A1                  ; Set Y position
- 24+  87A1 3E 64            ld a, 100           ; Y position (example)
- 25+  87A3 01 3B 33         ld bc, $333B        ; Sprite Y low
- 26+  87A6 ED 79            out (c), a
- 27+  87A8 3E 00            ld a, 0             ; Y high
- 28+  87AA 01 3B 34         ld bc, $343B        ; Sprite Y high
- 29+  87AD ED 79            out (c), a
- 30+  87AF
- 31+  87AF                  ; Set pattern address (in $C000, so pattern = $C000 / 128 = $600)
- 32+  87AF 3E 00            ld a, $00           ; Pattern low byte
- 33+  87B1 01 3B 35         ld bc, $353B        ; Sprite pattern low
- 34+  87B4 ED 79            out (c), a
- 35+  87B6 3E 06            ld a, $06           ; Pattern high byte
- 36+  87B8 01 3B 36         ld bc, $363B        ; Sprite pattern high
- 37+  87BB ED 79            out (c), a
- 38+  87BD
- 39+  87BD                  ; Set attributes (16x16, visible, palette 0)
- 40+  87BD 3E 80            ld a, %10000000     ; Enable sprite, 16x16, palette 0
- 41+  87BF 01 3B 37         ld bc, $373B        ; Sprite attributes
- 42+  87C2 ED 79            out (c), a
- 43+  87C4
- 44+  87C4 C9               ret
-# file closed: testGraphics.asm
- 88   87C5              CharsetULA	incbin "Graphics/Font.udg"
- 89   89CD
- 90   89CD              Initialise
- 91   89CD CD FC 85     	call InitialiseInterrupts
- 92   89D0              	Set28mhz
- 92   89D0 ED 91 07 03 > nextreg TURBO_CONTROL_REGISTER,%11
- 93   89D4              	DisableContention
- 93   89D4 3E 08       >		ld a,PERIPHERAL_3_REGISTER
- 93   89D6 01 3B 24    >		ld bc,NEXTREG_REGISTER_SELECT_PORT
- 93   89D9 ED 79       >		out (c),a
- 93   89DB 04          >		inc b
- 93   89DC ED 78       >		in a,(c)
- 93   89DE E6 BF       >		and %10111111
- 93   89E0 F6 40       > or %01000000
- 93   89E2 ED 79       >		out (c),a
- 94   89E4              ;	EnableSpecDrum
- 95   89E4              ;	TurbosoundOn
- 96   89E4 CD EB 85     	call SetSpriteLockPort
- 97   89E7
- 98   89E7 ED 91 15 11  	nextreg SPRITE_LAYER_CONTROL_REGISTER, GRAPHIC_PRIORITIES_USL + GRAPHIC_SPRITES_VISIBLE 	; order ULA/SPRITES/LAYER2
- 99   89EB              	ClearULA				; clear ula
- 99   89EB AF          >		xor a
- 99   89EC 11 00 40    >		ld de,$4000
- 99   89EF 01 00 18    >		ld bc,$1800
- 99   89F2 CD B2 80    >		call DMAFill
-100   89F5 3E E3            ld a,$e3
-100   89F7 CD 09 87      call Cls256
-101   89FA
-102   89FA 3E 47        	ld a,WHITE + A_BRIGHT + P_BLACK
-102   89FC               ClearAttributes_A
-102   89FC 11 00 58    >		ld de,ZX_ATTRIB
-102   89FF 01 00 03    >		ld bc,$300
-102   8A02 CD B2 80    >		call DMAFill
-103   8A05 3E 00        	ld a,BLACK
-103   8A07               SetBorder			; set border to black
-103   8A07 D3 FE       > out (254),a
-104   8A09
-105   8A09              	;xor a:call SetTileMap
-106   8A09              	;call SetInitialPalette
-107   8A09
-108   8A09 CD 19 85     	call AllSpritesOff			; turn all sprites off
-109   8A0C
-110   8A0C CD 16 80     	call GetcurrentHz
-111   8A0F CD 85 87     	call ShowSprite16x16
-112   8A12              mainloop
-113   8A12 21 2C 8A         ld hl, key_scan     ; Address of the key scan routine
-114   8A15 06 07            ld b, 7             ; Number of colors to cycle through
-115   8A17
-116   8A17              next_color:
-117   8A17 7E               ld a, (hl)          ; Load border color from table
-118   8A18                  SetBorder        ; Set border color
-118   8A18 D3 FE       > out (254),a
-119   8A1A 23               inc hl              ; Move to next color in the table
-120   8A1B 10 FA            djnz next_color     ; Loop through all 7 colors
-121   8A1D
-122   8A1D CD 23 8A         call key_pressed    ; Check if a key has been pressed
-123   8A20 28 F0            jr z, mainloop         ; If no key pressed, repeat
-124   8A22
-125   8A22 C9               ret                 ; Return from program
-126   8A23
-127   8A23              ; Check if any key is pressed
-128   8A23              key_pressed:
-129   8A23 01 FE FE         ld bc, 0xFEFE       ; Prepare for reading keyboard
-130   8A26 ED 78            in a, (c)           ; Read keyboard port
-131   8A28 2F               cpl                 ; Complement the result
-132   8A29 E6 1F            and 0x1F            ; Mask out relevant bits
-133   8A2B C9               ret                 ; Return, zero flag is set if no key is pressed
-134   8A2C
-135   8A2C              ; Data: Border color values (classic ZX Spectrum colors)
-136   8A2C              key_scan:
-137   8A2C 00 01 02 03      db 0, 1, 2, 3, 4, 5, 6
-137   8A30 04 05 06
-138   8A33
-139   8A33              	SAVENEX OPEN "./Game/MonkeyMcGee2025.nex",start,StackSpace,5;
-140   8A33                  SAVENEX CFG 4, 1, 0, 1      ; green border, file handle in BC, reset NextRegs, 2MB required
-141   8A33                  SAVENEX BAR 1, $E0, 255, 25  ; do load bar, red colour, start/load delays 50/25 frames
-142   8A33                  SAVENEX SCREEN BMP "./assets/3guys.bmp"
-143   8A33                  ;SAVENEX BANK 5,2,0
-144   8A33                  SAVENEX AUTO
-145   8A33                  SAVENEX CLOSE
-146   8A33
+ 91   85DA              	INCLUDE "./legacycode/Layer2Routines.asm"
+# file opened: legacycode/layer2Routines.asm
+  1+  85DA              ;layer2Routines.asm
+  2+  85DA
+  3+  85DA              PlotTile16:
+  4+  85DA
+  5+  85DA
+  6+  85DA F5             	push af
+  7+  85DB                    	SWAPNIB
+  7+  85DB ED 23       > dw $23ED
+  8+  85DD E6 0F              	and %00001111
+  9+  85DF 1F                 	rra
+ 10+  85E0 C6 2E              	add a, TileBankStart ; should now be the bank ?
+ 11+  85E2                    	;ld a,33
+ 12+  85E2                    ;ld a, $34
+ 13+  85E2                    	NEXTREG_A  BANK_TO_E000 ;,a
+ 13+  85E2 ED 92       >	dw $92ED
+ 13+  85E4 57          >	db BANK_TO_E000
+ 14+  85E5                    ;NREG BANK_TO_E000
+ 15+  85E5 F1                   pop af
+ 16+  85E6 E6 1F              	and %00011111 ; thie is now the tile number 0-31
+ 17+  85E8 F5             	push af ; store a
+ 18+  85E9
+ 19+  85E9 F1             	pop af
+ 20+  85EA              ;----------------
+ 21+  85EA              ; Plot tile to layer 2
+ 22+  85EA              ; in - bc = y/x tile coordinate (0-11, 0-15)
+ 23+  85EA              ; in - a = number of tile to display
+ 24+  85EA              ;----------------
+ 25+  85EA                ;;and 31
+ 26+  85EA              ; ld a,1
+ 27+  85EA                ;ld a,2
+ 28+  85EA 08             	ex af,af'
+ 29+  85EB 78             	ld a,b
+ 30+  85EC                	SWAPNIB
+ 30+  85EC ED 23       > dw $23ED
+ 31+  85EE 57             	ld d,a
+ 32+  85EF 79             	ld a,c
+ 33+  85F0                	SWAPNIB
+ 33+  85F0 ED 23       > dw $23ED
+ 34+  85F2 5F             	ld e,a
+ 35+  85F3 7A             	ld a,d
+ 36+  85F4 E6 C0          	and 192
+ 37+  85F6 F6 03          	or 3
+ 38+  85F8 01 3B 12       	ld bc,LAYER2_ACCESS_PORT
+ 39+  85FB ED 79          	out (c),a ; select bank
+ 40+  85FD 08             	ex af, af'
+ 41+  85FE F6 E0          	or 224 ; tiles start from $E000
+ 42+  8600 67             	ld h,a
+ 43+  8601 2E 00          	ld l,0  ; put tile number * 256 into hl.
+ 44+  8603
+ 45+  8603 7A             	ld a,d
+ 46+  8604 E6 3F          	and 63
+ 47+  8606 57             	ld d,a
+ 48+  8607
+ 49+  8607 3E 10          	ld a,16
+ 50+  8609 06 00          	ld b,0
+ 51+  860B              .plotTilesLoop
+ 52+  860B                  ;ld b,0
+ 53+  860B                	;ld bc, 16  ; t 7
+ 54+  860B D5             	push de
+ 55+  860C                	;ldir
+ 56+  860C ED A0          	ldi
+ 56+  860E ED A0         ldi
+ 56+  8610 ED A0         ldi
+ 56+  8612 ED A0         ldi
+ 56+  8614 ED A0         ldi
+ 56+  8616 ED A0         ldi
+ 56+  8618 ED A0         ldi
+ 56+  861A ED A0         ldi
+ 56+  861C ED A0         ldi
+ 56+  861E ED A0         ldi
+ 56+  8620 ED A0         ldi
+ 56+  8622 ED A0         ldi
+ 56+  8624 ED A0         ldi
+ 56+  8626 ED A0         ldi
+ 56+  8628 ED A0         ldi
+ 56+  862A ED A0         ldi
+ 57+  862C                  ;call TransferDMA
+ 58+  862C
+ 59+  862C D1             	pop de  ; blat from hl to de, bc times
+ 60+  862D 14             	inc d
+ 61+  862E 3D             	dec a
+ 62+  862F 20 DA          	jr nz,.plotTilesLoop
+ 63+  8631 C9             	ret
+ 64+  8632
+ 65+  8632
+ 66+  8632
+ 67+  8632
+ 68+  8632
+ 69+  8632              PlotTile16Static
+ 70+  8632
+ 71+  8632
+ 72+  8632 F5             	push af
+ 73+  8633
+ 74+  8633                    	SWAPNIB
+ 74+  8633 ED 23       > dw $23ED
+ 75+  8635 E6 0F              	and %00001111
+ 76+  8637 1F                 	rra
+ 77+  8638 C6 2E            	add a, TileBankStart ; should now be the bank ?
+ 78+  863A                 	NEXTREG_A BANK_TO_E000
+ 78+  863A ED 92       >	dw $92ED
+ 78+  863C 57          >	db BANK_TO_E000
+ 79+  863D
+ 80+  863D F1             	pop af
+ 81+  863E E6 1F        	and %00011111 ; thie is now the tile number 0-31
+ 82+  8640
+ 83+  8640
+ 84+  8640                ;a= tile number
+ 85+  8640              ;----------------
+ 86+  8640              ; Plot tile to layer 2
+ 87+  8640              ; in - bc = y/x tile coordinate (0-11, 0-15)
+ 88+  8640              ; in - a = number of tile to display
+ 89+  8640              ;----------------
+ 90+  8640 08            	ex af,af'
+ 91+  8641 78             	ld a,b
+ 92+  8642                	SWAPNIB
+ 92+  8642 ED 23       > dw $23ED
+ 93+  8644 57             	ld d,a
+ 94+  8645 79             	ld a,c
+ 95+  8646                	SWAPNIB
+ 95+  8646 ED 23       > dw $23ED
+ 96+  8648 5F             	ld e,a
+ 97+  8649 7A             	ld a,d
+ 98+  864A E6 C0          	and 192
+ 99+  864C F6 03          	or 3
+100+  864E 01 3B 12       	ld bc,LAYER2_ACCESS_PORT
+101+  8651 ED 79          	out (c),a ; select bank
+102+  8653 08             	ex af, af'
+103+  8654 F6 E0          	or 224 ; tiles start from $E000
+104+  8656 67             	ld h,a
+105+  8657 2E 00          	ld l,0  ; put tile number * 256 into hl.
+106+  8659
+107+  8659 7A             	ld a,d
+108+  865A E6 3F          	and 63
+109+  865C 57             	ld d,a
+110+  865D
+111+  865D 3E 10          	ld a,16
+112+  865F 06 00          	ld b,0
+113+  8661                	;ex af,af'
+114+  8661                	;ld a, $E3
+115+  8661                	;ex af,af'
+116+  8661
+117+  8661              @plotTilesLoop
+118+  8661                	;ld c, 16  ; t 7
+119+  8661 D5             	push de
+120+  8662              	;ex af,af'
+121+  8662 F5             	push af
+122+  8663 3E E3          	ld a, $E3
+123+  8665                	LDIX
+123+  8665 ED A4       >  dw $A4ED
+123+  8667               LDIX
+123+  8667 ED A4       >  dw $A4ED
+123+  8669               LDIX
+123+  8669 ED A4       >  dw $A4ED
+123+  866B               LDIX
+123+  866B ED A4       >  dw $A4ED
+123+  866D               LDIX
+123+  866D ED A4       >  dw $A4ED
+123+  866F               LDIX
+123+  866F ED A4       >  dw $A4ED
+123+  8671               LDIX
+123+  8671 ED A4       >  dw $A4ED
+123+  8673               LDIX
+123+  8673 ED A4       >  dw $A4ED
+123+  8675               LDIX
+123+  8675 ED A4       >  dw $A4ED
+123+  8677               LDIX
+123+  8677 ED A4       >  dw $A4ED
+123+  8679               LDIX
+123+  8679 ED A4       >  dw $A4ED
+123+  867B               LDIX
+123+  867B ED A4       >  dw $A4ED
+123+  867D               LDIX
+123+  867D ED A4       >  dw $A4ED
+123+  867F               LDIX
+123+  867F ED A4       >  dw $A4ED
+123+  8681               LDIX
+123+  8681 ED A4       >  dw $A4ED
+123+  8683               LDIX
+123+  8683 ED A4       >  dw $A4ED
+123+  8685
+124+  8685                	;ldirx
+125+  8685 F1             	pop af
+126+  8686                	;db $ED,$B4 ; LDIRX
+127+  8686
+128+  8686                	;ex af,af'
+129+  8686 D1             	pop de  ; blat from hl to de, bc times
+130+  8687 14             	inc d
+131+  8688 3D             	dec a
+132+  8689                	;BREAK
+133+  8689 20 D6          	jr nz,@plotTilesLoop
+134+  868B
+135+  868B
+136+  868B C9             	ret
+137+  868C
+138+  868C
+139+  868C
+140+  868C
+141+  868C
+142+  868C
+143+  868C
+144+  868C
+145+  868C
+146+  868C
+147+  868C              PlotTile16Min:
+148+  868C
+149+  868C
+150+  868C F5               push af
+151+  868D                      SWAPNIB
+151+  868D ED 23       > dw $23ED
+152+  868F E6 0F                and %00001111
+153+  8691 1F                   rra
+154+  8692 C6 2E                add a, TileBankStart ; should now be the bank ?
+155+  8694                      ;ld a,33
+156+  8694                    ;ld a, $34
+157+  8694                      NEXTREG_A  BANK_TO_E000 ;,a
+157+  8694 ED 92       >	dw $92ED
+157+  8696 57          >	db BANK_TO_E000
+158+  8697                    ;NREG BANK_TO_E000
+159+  8697 F1                   pop af
+160+  8698 E6 1F                and %00011111 ; thie is now the tile number 0-31
+161+  869A F5               push af ; store a
+162+  869B
+163+  869B F1               pop af
+164+  869C              ;----------------
+165+  869C              ; Plot tile to layer 2
+166+  869C              ; in - bc = y/x tile coordinate (0-11, 0-15)
+167+  869C              ; in - a = number of tile to display
+168+  869C              ;----------------
+169+  869C                ;;and 31
+170+  869C              ; ld a,1
+171+  869C                ;ld a,2
+172+  869C 08               ex af,af'
+173+  869D 78               ld a,b
+174+  869E                  SWAPNIB
+174+  869E ED 23       > dw $23ED
+175+  86A0 57               ld d,a
+176+  86A1 79               ld a,c
+177+  86A2                  SWAPNIB
+177+  86A2 ED 23       > dw $23ED
+178+  86A4 5F               ld e,a
+179+  86A5 7A               ld a,d
+180+  86A6 E6 C0            and 192
+181+  86A8 F6 03            or 3
+182+  86AA 01 3B 12         ld bc,LAYER2_ACCESS_PORT
+183+  86AD ED 79            out (c),a ; select bank
+184+  86AF 08               ex af, af'
+185+  86B0 F6 E0            or 224 ; tiles start from $E000
+186+  86B2 67               ld h,a
+187+  86B3 2E 00            ld l,0  ; put tile number * 256 into hl.
+188+  86B5
+189+  86B5 7A               ld a,d
+190+  86B6 E6 3F            and 63
+191+  86B8 57               ld d,a
+192+  86B9
+193+  86B9 3E 10            ld a,16
+194+  86BB 06 00            ld b,0
+195+  86BD              .plotTilesLoop
+196+  86BD                  ;ld c, 16  ; t 7
+197+  86BD D5               push de
+198+  86BE                  ;ldir
+199+  86BE 23               inc hl ;1
+200+  86BF 23               inc hl ;2
+201+  86C0 23               inc hl ;3
+202+  86C1 23               inc hl ;4
+203+  86C2 23               inc hl ;5
+204+  86C3 23               inc hl ;6
+205+  86C4
+206+  86C4 13               inc de ;1
+207+  86C5 13               inc de ;2
+208+  86C6 13               inc de ;3
+209+  86C7 13               inc de ;4
+210+  86C8 13               inc de ;5
+211+  86C9 13               inc de ;6
+212+  86CA
+213+  86CA
+214+  86CA                  ;ldi ;1
+215+  86CA                  ;ldi ;2
+216+  86CA                  ;ldi ;3
+217+  86CA                  ;ldi ;4
+218+  86CA               ;   ldi ;5
+219+  86CA                  ;ldi ;6
+220+  86CA ED A0            ldi ;7
+221+  86CC ED A0            ldi ;8
+222+  86CE ED A0            ldi ;9
+223+  86D0 ED A0            ldi ;10
+224+  86D2                  ;ldi ;11
+225+  86D2                  ;ldi ;12
+226+  86D2                  ;inc hl ;10
+227+  86D2 23               inc hl ;11
+228+  86D3 23               inc hl ;12
+229+  86D4
+230+  86D4
+231+  86D4 23               inc hl ;13
+232+  86D5 23               inc hl ;14
+233+  86D6 23               inc hl ;15
+234+  86D7 23               inc hl ;16
+235+  86D8
+236+  86D8
+237+  86D8                  ;inc de ;10
+238+  86D8 13               inc de ;11
+239+  86D9 13               inc de ;12
+240+  86DA
+241+  86DA 13               inc de ;13
+242+  86DB 13               inc de ;14
+243+  86DC 13               inc de ;15
+244+  86DD 13               inc de ;16
+245+  86DE
+246+  86DE
+247+  86DE
+248+  86DE
+249+  86DE                  ;ldi ;13
+250+  86DE                  ;ldi ;14
+251+  86DE                  ;ldi ;15
+252+  86DE                  ;ldi ;16
+253+  86DE
+254+  86DE
+255+  86DE D1               pop de  ; blat from hl to de, bc times
+256+  86DF 14               inc d
+257+  86E0 3D               dec a
+258+  86E1 20 DA            jr nz,.plotTilesLoop
+259+  86E3 C9               ret
+260+  86E4
+261+  86E4
+262+  86E4
+263+  86E4
+264+  86E4
+265+  86E4
+266+  86E4
+267+  86E4
+268+  86E4              PlotTile16StaticMin
+269+  86E4
+270+  86E4
+271+  86E4 F5               push af
+272+  86E5
+273+  86E5                      SWAPNIB
+273+  86E5 ED 23       > dw $23ED
+274+  86E7 E6 0F                and %00001111
+275+  86E9 1F                   rra
+276+  86EA C6 2E              add a, TileBankStart ; should now be the bank ?
+277+  86EC                  NEXTREG_A BANK_TO_E000
+277+  86EC ED 92       >	dw $92ED
+277+  86EE 57          >	db BANK_TO_E000
+278+  86EF
+279+  86EF F1               pop af
+280+  86F0 E6 1F          and %00011111 ; thie is now the tile number 0-31
+281+  86F2
+282+  86F2
+283+  86F2                ;a= tile number
+284+  86F2              ;----------------
+285+  86F2              ; Plot tile to layer 2
+286+  86F2              ; in - bc = y/x tile coordinate (0-11, 0-15)
+287+  86F2              ; in - a = number of tile to display
+288+  86F2              ;----------------
+289+  86F2 08             ex af,af'
+290+  86F3 78               ld a,b
+291+  86F4                  SWAPNIB
+291+  86F4 ED 23       > dw $23ED
+292+  86F6 57               ld d,a
+293+  86F7 79               ld a,c
+294+  86F8                  SWAPNIB
+294+  86F8 ED 23       > dw $23ED
+295+  86FA 5F               ld e,a
+296+  86FB 7A               ld a,d
+297+  86FC E6 C0            and 192
+298+  86FE F6 03            or 3
+299+  8700 01 3B 12         ld bc,LAYER2_ACCESS_PORT
+300+  8703 ED 79            out (c),a ; select bank
+301+  8705 08               ex af, af'
+302+  8706 F6 E0            or 224 ; tiles start from $E000
+303+  8708 67               ld h,a
+304+  8709 2E 00            ld l,0  ; put tile number * 256 into hl.
+305+  870B
+306+  870B 7A               ld a,d
+307+  870C E6 3F            and 63
+308+  870E 57               ld d,a
+309+  870F
+310+  870F 3E 10            ld a,16
+311+  8711 06 00            ld b,0
+312+  8713                  ;ex af,af'
+313+  8713                  ;ld a, $E3
+314+  8713                  ;ex af,af'
+315+  8713
+316+  8713              .plotTilesLoop
+317+  8713                  ;ld c, 16  ; t 7
+318+  8713 D5               push de
+319+  8714                ;ex af,af'
+320+  8714 F5               push af
+321+  8715 3E E3            ld a, $E3
+322+  8717                  ;LDIX;1
+323+  8717                  ;LDIX;2
+324+  8717                  ;LDIX;3
+325+  8717                  ;LDIX;4
+326+  8717 23               inc hl ;1
+327+  8718 23               inc hl ;2
+328+  8719 23               inc hl ;3
+329+  871A 23               inc hl ;4
+330+  871B 23               inc hl ;5
+331+  871C 23               inc hl ;6
+332+  871D
+333+  871D 13               inc de ;1
+334+  871E 13               inc de ;2
+335+  871F 13               inc de ;3
+336+  8720 13               inc de ;4
+337+  8721 13               inc de ;5
+338+  8722 13               inc de ;6
+339+  8723
+340+  8723                  ;LDIX;5
+341+  8723              ;    LDIX;6
+342+  8723                  LDIX;7
+342+  8723 ED A4       >  dw $A4ED
+343+  8725                  LDIX;8
+343+  8725 ED A4       >  dw $A4ED
+344+  8727                  LDIX;9
+344+  8727 ED A4       >  dw $A4ED
+345+  8729                  LDIX;10
+345+  8729 ED A4       >  dw $A4ED
+346+  872B              ;    LDIX;11
+347+  872B              ;    LDIX;12
+348+  872B                  ;LDIX;13
+349+  872B                  ;LDIX;14
+350+  872B                  ;LDIX;15
+351+  872B                  ;LDIX;16
+352+  872B                  ;ldirx
+353+  872B              ;    inc hl ;10
+354+  872B 23               inc hl ;11
+355+  872C 23               inc hl ;12
+356+  872D
+357+  872D 23               inc hl ;13
+358+  872E 23               inc hl ;14
+359+  872F 23               inc hl ;15
+360+  8730 23               inc hl ;16
+361+  8731
+362+  8731               ;   inc de ;10
+363+  8731 13               inc de ;11
+364+  8732 13               inc de ;12
+365+  8733
+366+  8733 13               inc de ;13
+367+  8734 13               inc de ;14
+368+  8735 13               inc de ;15
+369+  8736 13               inc de ;16
+370+  8737
+371+  8737
+372+  8737 F1               pop af
+373+  8738                  ;db $ED,$B4 ; LDIRX
+374+  8738
+375+  8738                  ;ex af,af'
+376+  8738 D1               pop de  ; blat from hl to de, bc times
+377+  8739 14               inc d
+378+  873A 3D               dec a
+379+  873B                  ;BREAK
+380+  873B 20 D6            jr nz,.plotTilesLoop
+381+  873D
+382+  873D
+383+  873D C9               ret
+384+  873E
+385+  873E              ;Layer2State db 3
+386+  873E              ;------------------
+387+  873E              ;Layer2Disable                   ; disable writing to Layer 2
+388+  873E              ;    ld bc, LAYER2_ACCESS_PORT
+389+  873E              ;    in a,(c):ld (3),a
+390+  873E              ;    ld a,2:out (c),a
+391+  873E              ;    ret
+392+  873E              ;------------------
+393+  873E              ;Layer2Enable                    ; re enable write to layer 2
+394+  873E              ;    ld bc, LAYER2_ACCESS_PORT
+395+  873E              ;    ld a,(Layer2State):out (c),a
+396+  873E              ;    ret
+397+  873E
+398+  873E
+399+  873E              InitRoom
+400+  873E                  BREAK
+400+  873E DD 01       >  	db $DD,01
+401+  8740              ;    call endJumpingRoutines
+402+  8740
+403+  8740 3A 38 88         ld a,(currentRoom)
+404+  8743 21 00 00         ld hl,0
+405+  8746 11 00 00         ld de,0
+406+  8749 FE 00            cp 0
+407+  874B CA 54 87         jp z, .firstRoom
+408+  874E 11 B0 00         ld de, 176
+409+  8751 57               ld d,a
+410+  8752                  MUL_DE
+410+  8752 ED 30       > dw $30ED
+411+  8754
+412+  8754              .firstRoom
+413+  8754 21 00 E0         ld hl, ROOMDATA
+414+  8757 19               add hl,de
+415+  8758                  ; HL room tile data is at CURRENTROOM so let draw the ROOM
+416+  8758                  ;BREAK
+417+  8758 3E 36            ld a, Room1Bank
+418+  875A                  NEXTREG_A BANK_TO_E000
+418+  875A ED 92       >	dw $92ED
+418+  875C 57          >	db BANK_TO_E000
+419+  875D 11 00 C0         ld de,TILELOOKUPTABLE
+420+  8760 01 B0 00         ld bc, ROOMSIZE
+421+  8763                  ;LDIR
+422+  8763 CD 26 80         call TransferDMA
+423+  8766
+424+  8766                  ;for some reason i am moving the data to C000
+425+  8766
+426+  8766
+427+  8766
+428+  8766 CD 6A 87         call drawRoom
+429+  8769
+430+  8769
+431+  8769
+432+  8769              ;    call updateRoomLocks
+433+  8769
+434+  8769
+435+  8769                  ;call clearbaddies
+436+  8769              ;    call clearAllSprites
+437+  8769                  ;call clearRoomSprites
+438+  8769
+439+  8769                  ;call drawRoomBananas
+440+  8769
+441+  8769              ;    call initRoomBananas
+442+  8769              ;    call setupBananaCoords
+443+  8769              ;    call drawBananas
+444+  8769
+445+  8769
+446+  8769
+447+  8769              ;    call drawRoomkeys
+448+  8769
+449+  8769              ;    call drawShipPart
+450+  8769
+451+  8769              ;    call resetCrumbleTimer
+452+  8769
+453+  8769              ;; initilise tables
+454+  8769              ;    call setMMRoomReStartPosition
+455+  8769                  ;call populateSprites
+456+  8769                  ;call showAllSprites
+457+  8769
+458+  8769
+459+  8769              ;    call initRoomBaddies
+460+  8769
+461+  8769              ;    call initRoomCannons
+462+  8769              ;    call initRoomLasers
+463+  8769
+464+  8769
+465+  8769              ;call wait
+466+  8769
+467+  8769              ;    call loadHUD
+468+  8769
+469+  8769              ;    call updateScoreNum
+470+  8769              ;    call updateBananaScore
+471+  8769              ;    call updateKeyCount
+472+  8769              ;    call updatePartCount
+473+  8769              ;    call updateLivesString
+474+  8769              ;    call updateLives
+475+  8769
+476+  8769              ;    call updatePartsString
+477+  8769              ;    call updateParts
+478+  8769
+479+  8769
+480+  8769              ;    call resetKeySprite
+481+  8769              ;    call resetConv
+482+  8769              ;    call drawConveyors
+483+  8769
+484+  8769
+485+  8769 C9             ret
+486+  876A
+487+  876A
+488+  876A              ;need to be sure roombank is in memory before drawing room
+489+  876A              ;need to have room number
+490+  876A
+491+  876A              drawRoom
+492+  876A 11 0B 10       ld de,$100B ; x 0 16, y 0, 10
+493+  876D 01 00 00       ld bc,$0000
+494+  8770
+495+  8770 21 00 C0       ld hl,$C000
+496+  8773
+497+  8773 2B             dec hl
+498+  8774 E5             push hl
+499+  8775              _nextTile
+500+  8775 E1             pop hl
+501+  8776 23             inc hl
+502+  8777 3E 36          ld a, Room1Bank
+503+  8779                NEXTREG_A BANK_TO_E000
+503+  8779 ED 92       >	dw $92ED
+503+  877B 57          >	db BANK_TO_E000
+504+  877C AF             xor a
+505+  877D 7E             ld a,(hl)
+506+  877E E5             push hl
+507+  877F D5             push de
+508+  8780 C5             push bc
+509+  8781 CD DA 85       call PlotTile16
+510+  8784
+511+  8784 C1             pop bc
+512+  8785 D1             pop de
+513+  8786 15             dec d
+514+  8787 CA 8D 87       jp z , _endX
+515+  878A 0C             inc c
+516+  878B 18 E8          jr _nextTile
+517+  878D              _endX
+518+  878D 0E 00          ld c,$00
+519+  878F 16 10          ld d,$10
+520+  8791 1D             dec e
+521+  8792 CA 99 87       jp z ,_endDrawRoom
+522+  8795 04             inc b
+523+  8796 C3 75 87       jp _nextTile
+524+  8799              _endDrawRoom
+525+  8799 E1             pop hl
+526+  879A
+527+  879A
+528+  879A C9             ret
+529+  879B
+530+  879B
+# file closed: legacycode/layer2Routines.asm
+ 92   879B              	INCLUDE "./legacycode/drawutils.asm"
+# file opened: legacycode/drawutils.asm
+  1+  879B
+  2+  879B
+  3+  879B
+  4+  879B
+  5+  879B
+  6+  879B
+# file closed: legacycode/drawutils.asm
+ 93   879B              	INCLUDE "./libs/keyboard.asm"
+# file opened: libs/keyboard.asm
+  1+  879B              ;keyboard
+  2+  879B              ;utils
+  3+  879B
+  4+  879B              ;Stolen from Mike Dailly
+  5+  879B              ; ******************************************************************************
+  6+  879B              ; Function: Scan the whole keyboard
+  7+  879B              ; ******************************************************************************
+  8+  879B              ReadKeyboard:
+  9+  879B E5                   push hl
+ 10+  879C D5                   push de
+ 11+  879D C5                   push bc
+ 12+  879E 0E 00                ld c,0
+ 13+  87A0 06 27                ld  b,39
+ 14+  87A2 21 D7 87             ld  hl,Keys
+ 15+  87A5 AF                   xor a
+ 16+  87A6              _lp1
+ 17+  87A6 77                   ld  (hl),a
+ 18+  87A7 23                   inc hl
+ 19+  87A8 10 FC                djnz    _lp1
+ 20+  87AA
+ 21+  87AA
+ 22+  87AA DD 21 D7 87          ld  ix,Keys
+ 23+  87AE 01 FE FE             ld  bc,$fefe    ;Caps,Z,X,C,V
+ 24+  87B1 21 FF 87             ld  hl,RawKeys
+ 25+  87B4 ED 78        _ReadAllKeys:   in  a,(c)
+ 26+  87B6 77                   ld  (hl),a
+ 27+  87B7 23                   inc hl
+ 28+  87B8
+ 29+  87B8 16 05                ld  d,5
+ 30+  87BA 1E FF                ld  e,$ff
+ 31+  87BC CB 3F        _DoAll:     srl a
+ 32+  87BE 38 03                jr  c,_notset
+ 33+  87C0 DD 73 00             ld  (ix+0),e
+ 34+  87C3 DD 23        _notset:    inc ix
+ 35+  87C5 15                   dec d
+ 36+  87C6 20 F4                jr  nz,_DoAll
+ 37+  87C8
+ 38+  87C8 78                   ld  a,b
+ 39+  87C9 CB 27                sla a
+ 40+  87CB 30 06                jr  nc,ExitKeyRead
+ 41+  87CD F6 01                or  1
+ 42+  87CF 47                   ld  b,a
+ 43+  87D0 C3 B4 87             jp  _ReadAllKeys
+ 44+  87D3              ExitKeyRead:
+ 45+  87D3 C1                   pop bc
+ 46+  87D4 D1                   pop de
+ 47+  87D5 E1                   pop hl
+ 48+  87D6
+ 49+  87D6 C9                   ret
+ 50+  87D7
+ 51+  87D7
+ 52+  87D7              ; half row 1
+ 53+  87D7              VK_CAPS     equ $00
+ 54+  87D7              VK_Z        equ $01
+ 55+  87D7              VK_X        equ $02
+ 56+  87D7              VK_C        equ $03
+ 57+  87D7              VK_V        equ $04
+ 58+  87D7              ; half row 2
+ 59+  87D7              VK_A        equ $05
+ 60+  87D7              VK_S        equ $06
+ 61+  87D7              VK_D        equ $07
+ 62+  87D7              VK_F        equ $08
+ 63+  87D7              VK_G        equ $09
+ 64+  87D7              ; half row 3
+ 65+  87D7              VK_Q        equ $0A
+ 66+  87D7              VK_W        equ $0B
+ 67+  87D7              VK_E        equ $0C
+ 68+  87D7              VK_R        equ $0D
+ 69+  87D7              VK_T        equ $0E
+ 70+  87D7              ; half row 4
+ 71+  87D7              VK_1        equ $0F
+ 72+  87D7              VK_2        equ $10
+ 73+  87D7              VK_3        equ $11
+ 74+  87D7              VK_4        equ $12
+ 75+  87D7              VK_5        equ $13
+ 76+  87D7
+ 77+  87D7              ; half row 5
+ 78+  87D7              VK_0        equ $14
+ 79+  87D7              VK_9        equ $15
+ 80+  87D7              VK_8        equ $16
+ 81+  87D7              VK_7        equ $17
+ 82+  87D7              VK_6        equ $18
+ 83+  87D7              ; half row 6
+ 84+  87D7              VK_P        equ $19
+ 85+  87D7              VK_O        equ $1A
+ 86+  87D7              VK_I        equ $1B
+ 87+  87D7              VK_U        equ $1C
+ 88+  87D7              VK_Y        equ $1D
+ 89+  87D7
+ 90+  87D7              ; half row 7
+ 91+  87D7              VK_ENTER    equ $1E
+ 92+  87D7              VK_L        equ $1F
+ 93+  87D7              VK_K        equ $20
+ 94+  87D7              VK_J        equ $21
+ 95+  87D7              VK_H        equ $22
+ 96+  87D7              ; half row 8
+ 97+  87D7              VK_SPACE    equ $23
+ 98+  87D7              VK_SYM      equ $24
+ 99+  87D7              VK_M        equ $25
+100+  87D7              VK_N        equ $26
+101+  87D7              VK_B        equ $27
+102+  87D7
+103+  87D7                      display "KEYS = ",/D,$
+104+  87D7 00 00 00...  Keys:       ds  40
+105+  87FF 00 00 00...  RawKeys     ds  8
+106+  8807
+# file closed: libs/keyboard.asm
+ 94   8807
+ 95   8807                  ;INCLUDE "Tiles.asm"
+ 96   8807              	;INCLUDE "PaletteManager.asm"
+ 97   8807              ;	INCLUDE "testGraphics.asm"
+ 98   8807
+ 99   8807              	INCLUDE "variables.asm"
+# file opened: variables.asm
+  1+  8807              ;variables
+  2+  8807              ;currentRoom db STARTROOM
+  3+  8807              ;
+  4+  8807 01           MusicOn 	db 1
+  5+  8808 01           SFXOnNEW 		db 1
+  6+  8809
+  7+  8809
+  8+  8809
+  9+  8809
+ 10+  8809
+ 11+  8809 00 00 00     MMSpritePosition db 0,0,0 ; x 2 bytes >240 need h h set, y
+ 12+  880C
+ 13+  880C 00           MMDirection db MMLEFT ; 0 left
+ 14+  880D 00           isMoving db 0;
+ 15+  880E 00           isJumping db 0
+ 16+  880F              ;theJumpArc db   6,4,3,3,2,2,1,1,0,0,1,1,2,2,3,3,4,6
+ 17+  880F 06 06 04 03  theJumpArc db   6,6,4,3,3,2,2,1,1,0,0,1,1,2,2,3,3,4,6,6
+ 17+  8813 03 02 02 01
+ 17+  8817 01 00 00 01
+ 17+  881B 01 02 02 03
+ 17+  881F 03 04 06 06
+ 18+  8823              ;                theJumpArc db   4,4,3,3,2,2,1,1,0,0,1,1,2,2,3,3,4,4
+ 19+  8823 00           arcIndex db 0
+ 20+  8824 00           isFalling db 0
+ 21+  8825 01           MMState db IDLEState
+ 22+  8826 00           MMAnimationRunning db 0 ; 0= false
+ 23+  8827              ;savename       db      "game/test.raw",0
+ 24+  8827              ;currentRoom db STARTROOM
+ 25+  8827 01 02 1A 20  RedefinedKeys db VK_Z,VK_X,VK_O,VK_K,VK_P
+ 25+  882B 19
+ 26+  882C 00           previousRoom db 0
+ 27+  882D 00           previousTime db 0
+ 28+  882E FF           ticks db 255
+ 29+  882F 00           pretim db 0
+ 30+  8830 08           bananaCount db 8
+ 31+  8831 00           keyCount db 0
+ 32+  8832 00           MMKilled db 0
+ 33+  8833 00           MMDead db 0
+ 34+  8834 00           MMGrounded db 0
+ 35+  8835 00           MMOnRope db 0
+ 36+  8836 00 00        saveMMGamePosition db 0,0
+ 37+  8838              conveyerUpdateTime ds 0
+ 38+  8838
+ 39+  8838 03           currentRoom db STARTROOM
+ 40+  8839 00 00        currRoomBaddies db 0,0 ; hold address of this rooms baddies org
+ 41+  883B 00 00        MMGamePosition db 0, 0 ; x,y
+ 42+  883D 00           onTile db 0
+ 43+  883E              mmindex ds 0
+ 44+  883E
+ 45+  883E 00 00 00...  bindex ds 18
+ 46+  8850 00           oldAniState db 0
+ 47+  8851 00           playingBananaAni db 0
+ 48+  8852              ;x,y,tile,currtile
+ 49+  8852 00 00 00 FA  bananaAni db 0,0,0,250
+ 50+  8856 03           banInterCounter db BANANAANICOUNTER
+ 51+  8857
+ 52+  8857 00           playingKeyAni db 0
+ 53+  8858 00           backGroundTileForKey db 0
+ 54+  8859              ;x,y,tile,currtile
+ 55+  8859 00 00 00 FA  KeyAni db 0,0,0,250
+ 56+  885D 03           KeyInterCounter db KEYANICOUNTER
+ 57+  885E
+ 58+  885E              locksMap
+ 59+  885E              ;roomid,keyid,tiles y,x to blank
+ 60+  885E
+ 61+  885E 02 01 05 04  	db $02,$01,$05,$04
+ 62+  8862 02 01 06 04  	db $02,$01,$06,$04
+ 63+  8866 02 02 0A 0C  	db $02,$02,$0A,$0C
+ 64+  886A 02 02 0A 0D  	db $02,$02,$0A,$0D
+ 65+  886E 0B 02 0A 0D  	db $0B,$02,$0A,$0D
+ 66+  8872 0B 02 0A 0D  	db $0B,$02,$0A,$0D
+ 67+  8876 FF           	db $FF
+ 68+  8877
+ 69+  8877              ; keyList ds 20 ; reserve 20 space
+ 70+  8877              ;key 0, key 1
+ 71+  8877              ;keyList db $EE,$EE,$EE,$EE,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+ 72+  8877              	display "keyList END =",/D,$
+ 73+  8877 00 00 00 00  keyList db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+ 73+  887B 00 00 00 00
+ 73+  887F 00 00 00 00
+ 73+  8883 00 00 00 00
+ 73+  8887 00 00 00
+ 74+  888A              ;keyList db $01,$01,$01,$01,$01,$01,$01,$01,$01,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00
+ 75+  888A
+ 76+  888A 30 30 30     bananaScore 	db "000"
+ 77+  888D FF           		db $FF
+ 78+  888E
+ 79+  888E
+ 80+  888E 05           lives 		db 5
+ 81+  888F
+ 82+  888F
+ 83+  888F 30 30 30     livesString 	db "000"
+ 84+  8892 FF           		db $FF
+ 85+  8893
+ 86+  8893 30           partsString 	db "0"
+ 87+  8894 FF           		db $FF
+ 88+  8895
+ 89+  8895
+ 90+  8895 30 30 30 30  score  	db "000000"
+ 90+  8899 30 30
+ 91+  889B FF           	db $FF
+ 92+  889C
+ 93+  889C
+ 94+  889C
+ 95+  889C 00           partscount  db 0
+ 96+  889D
+ 97+  889D 00           badinterkist db 0
+ 98+  889E
+ 99+  889E 01           collisionOFF db 1
+100+  889F
+101+  889F              CRUMBLETIME       = $12
+102+  889F 12 12 12 12  CrumbleTimers     	db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+102+  88A3 12 12 12 12
+102+  88A7 12 12 12 12
+102+  88AB 12 12 12 12
+103+  88AF 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+103+  88B3 12 12 12 12
+103+  88B7 12 12 12 12
+103+  88BB 12 12 12 12
+104+  88BF 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+104+  88C3 12 12 12 12
+104+  88C7 12 12 12 12
+104+  88CB 12 12 12 12
+105+  88CF 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+105+  88D3 12 12 12 12
+105+  88D7 12 12 12 12
+105+  88DB 12 12 12 12
+106+  88DF 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+106+  88E3 12 12 12 12
+106+  88E7 12 12 12 12
+106+  88EB 12 12 12 12
+107+  88EF 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+107+  88F3 12 12 12 12
+107+  88F7 12 12 12 12
+107+  88FB 12 12 12 12
+108+  88FF 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+108+  8903 12 12 12 12
+108+  8907 12 12 12 12
+108+  890B 12 12 12 12
+109+  890F 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+109+  8913 12 12 12 12
+109+  8917 12 12 12 12
+109+  891B 12 12 12 12
+110+  891F 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+110+  8923 12 12 12 12
+110+  8927 12 12 12 12
+110+  892B 12 12 12 12
+111+  892F 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+111+  8933 12 12 12 12
+111+  8937 12 12 12 12
+111+  893B 12 12 12 12
+112+  893F 12 12 12 12  			db $12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12,$12
+112+  8943 12 12 12 12
+112+  8947 12 12 12 12
+112+  894B 12 12 12 12
+113+  894F              ;x,y,visibile,SpriteID
+114+  894F              ;1
+115+  894F              ROOMBANANAS
+116+  894F FF 00 00 00      db $FF,$00,$00,$00
+117+  8953 FF 00 00 00      db $FF,$00,$00,$00
+118+  8957 FF 00 00 00      db $FF,$00,$00,$00
+119+  895B FF 00 00 00      db $FF,$00,$00,$00
+120+  895F FF 00 00 00      db $FF,$00,$00,$00
+121+  8963 FF 00 00 00      db $FF,$00,$00,$00
+122+  8967 FF 00 00 00      db $FF,$00,$00,$00
+123+  896B FF 00 00 00      db $FF,$00,$00,$00
+124+  896F FF 00 00 00      db $FF,$00,$00,$00
+125+  8973 FF 00 00 00      db $FF,$00,$00,$00
+126+  8977
+127+  8977              ; left tile, right tile
+128+  8977              	display "before standing on:",/D,$
+129+  8977 00 00        standingOn 		db 0,0
+130+  8979 00           tileIndex 		db 0
+131+  897A
+132+  897A 0F 10 45 46  killTiles 		db 15,16,69,70,85,86,$FF
+132+  897E 55 56 FF
+133+  8981 07 08 09 0E  floors 			db 7,8,9,14,23,24,25,30,31,39,40,41,46,47,62,64,71,72,77,78,79,94,95
+133+  8985 17 18 19 1E
+133+  8989 1F 27 28 29
+133+  898D 2E 2F 3E 40
+133+  8991 47 48 4D 4E
+133+  8995 4F 5E 5F
+134+  8998 60 62 63 6A  			db 96,98,99,106,107,109,112,117,125,126,127,128,130,131,137,138,157
+134+  899C 6B 6D 70 75
+134+  89A0 7D 7E 7F 80
+134+  89A4 82 83 89 8A
+134+  89A8 9D
+135+  89A9 BD 8D 92 A2  			db 189,141,146,162,165,166,180,181,182,183
+135+  89AD A5 A6 B4 B5
+135+  89B1 B6 B7
+136+  89B3 FF           			db $FF
+137+  89B4
+138+  89B4
+139+  89B4              ;wallTiles db 62,63,46,47,30,31,79,78,138,116,119,126,127,151,135,132,192,208,$FF
+140+  89B4 3E 3F 2E 2F  wallTiles 	db 62,63,46,47,30,31,73,89,76,79,78,92,138,99,115,116,119,126,127,151,135,132
+140+  89B8 1E 1F 49 59
+140+  89BC 4C 4F 4E 5C
+140+  89C0 8A 63 73 74
+140+  89C4 77 7E 7F 97
+140+  89C8 87 84
+141+  89CA 92 93 A2 83  	  	db 146,147,162,131,130,97,138,148,138
+141+  89CE 82 61 8A 94
+141+  89D2 8A
+142+  89D3 FF           		db $FF
+143+  89D4
+144+  89D4 05 06 15 16  ropeTiles db 5,6,21,22,23,32,34,37,38,50,53,54,55,56,48,32,23,$FF
+144+  89D8 17 20 22 25
+144+  89DC 26 32 35 36
+144+  89E0 37 38 30 20
+144+  89E4 17 FF
+145+  89E6
+146+  89E6 B4 B5 B6 B7  conveyerTiles db 180,181,182,183
+147+  89EA              ;CannonDown db 144,128
+148+  89EA              ;CannonLeft db 160,161
+149+  89EA              ;CannonUP  db 129,145
+150+  89EA              ;CannonRight db 177,176
+151+  89EA              ;floorTiles db 9,10,11,12,13,25,26,27,28,29,41,42,43,44,45,7,8,9,14,23,24,25,30,31,39,40,41,46,47,62,64,71,72,77,78,79,94,95,96,98,99,106,107,109,112,117,125,126,127,128,130,131,137,138,157,189,141,146,162,165,166,180,181,182,183,$FF
+152+  89EA
+153+  89EA 07 08 0E 17  floorTiles 		db   7,8,14,23,24,39,40,55,56,71,72,117,9,10,11,12,13,25,26,27,28,29,41,42,43,44,45
+153+  89EE 18 27 28 37
+153+  89F2 38 47 48 75
+153+  89F6 09 0A 0B 0C
+153+  89FA 0D 19 1A 1B
+153+  89FE 1C 1D 29 2A
+153+  8A02 2B 2C 2D
+154+  8A05 FF           			db	$FF
+155+  8A06
+156+  8A06              ;;solidTiles db 126,127,255
+157+  8A06 1E 1F 2E 2F  solidTiles 		db 30,31,46,47,57,58,59,60,61,62,63,64,73,74,75,76,77,78,79,80,88,89,90,91
+157+  8A0A 39 3A 3B 3C
+157+  8A0E 3D 3E 3F 40
+157+  8A12 49 4A 4B 4C
+157+  8A16 4D 4E 4F 50
+157+  8A1A 58 59 5A 5B
+158+  8A1E
+159+  8A1E 5C 5D 5E 5F  			db 92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111
+159+  8A22 60 61 62 63
+159+  8A26 64 65 66 67
+159+  8A2A 68 69 6A 6B
+159+  8A2E 6C 6D 6E 6F
+160+  8A32 70 71 72 73  			db 112,113,114,115,116,118,119,120,121,122,123,124,125,126,127,128,129,130
+160+  8A36 74 76 77 78
+160+  8A3A 79 7A 7B 7C
+160+  8A3E 7D 7E 7F 80
+160+  8A42 81 82
+161+  8A44 83 84 87 88  			db 131,132,135,136,137,138,139,140,141,142,143,144,145,146,147,148,151,152
+161+  8A48 89 8A 8B 8C
+161+  8A4C 8D 8E 8F 90
+161+  8A50 91 92 93 94
+161+  8A54 97 98
+162+  8A56 99 9A 9B 9C  			db 153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170
+162+  8A5A 9D 9E 9F A0
+162+  8A5E A1 A2 A3 A4
+162+  8A62 A5 A6 A7 A8
+162+  8A66 A9 AA
+163+  8A68 AB AC AD AE  			db 171,172,173,174,175,176,180,181,182,183,184,185,186,187,188,189,190,191
+163+  8A6C AF B0 B4 B5
+163+  8A70 B6 B7 B8 B9
+163+  8A74 BA BB BC BD
+163+  8A78 BE BF
+164+  8A7A C0 D0        			db 192,208
+165+  8A7C FF           			db $FF
+166+  8A7D
+167+  8A7D
+168+  8A7D
+169+  8A7D
+170+  8A7D              	display "THISROOM START=",/D,$
+171+  8A7D              	display "THISROOM START=",$
+172+  8A7D
+173+  8A7D              THISROOM
+174+  8A7D 00 00 00 00  RoomBaddies1 		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+174+  8A81 00 00 00 00
+174+  8A85 00 00 FF
+175+  8A88 00 00 00 00  RoomBaddies2		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+175+  8A8C 00 00 00 00
+175+  8A90 00 00 FF
+176+  8A93 00 00 00 00  RoomBaddies3		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+176+  8A97 00 00 00 00
+176+  8A9B 00 00 FF
+177+  8A9E 00 00 00 00  RoomBaddies4		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+177+  8AA2 00 00 00 00
+177+  8AA6 00 00 FF
+178+  8AA9 00 00 00 00  RoomBaddies5		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+178+  8AAD 00 00 00 00
+178+  8AB1 00 00 FF
+179+  8AB4 00 00 00 00  RoomBaddies6		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+179+  8AB8 00 00 00 00
+179+  8ABC 00 00 FF
+180+  8ABF 00 00 00 00  RoomBaddies7		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+180+  8AC3 00 00 00 00
+180+  8AC7 00 00 FF
+181+  8ACA 00 00 00 00  RoomBaddies8		db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$FF
+181+  8ACE 00 00 00 00
+181+  8AD2 00 00 FF
+182+  8AD5 7F 7F 7F 7F  BLANKLINE1		db $7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F
+182+  8AD9 7F 7F 7F 7F
+182+  8ADD 7F 7F 7F 7F
+182+  8AE1 7F 7F 7F 7F
+183+  8AE5
+184+  8AE5              ;   0   1    2   3   4  5   6   7   8   9
+185+  8AE5              ;   0   1    2   3   4  5   6   7   8   9   10  11  12  13  14  15
+186+  8AE5              	display "THISROOM Cannons =",/D,$
+187+  8AE5 FF 00 04 E4  RoomCannons1    db $FF,$00,$04,$E4,$E4,$01,$09,$00,$00,$90,$80,$90,$80,$90,$80,$90,$80
+187+  8AE9 E4 01 09 00
+187+  8AED 00 90 80 90
+187+  8AF1 80 90 80 90
+187+  8AF5 80
+188+  8AF6 FF 00 06 C4  RoomCannons2 	db $FF,$00,$06,$C4,$C4,$01,$09,$00,$00,$90,$80,$90,$80,$90,$80,$90,$80
+188+  8AFA C4 01 09 00
+188+  8AFE 00 90 80 90
+188+  8B02 80 90 80 90
+188+  8B06 80
+189+  8B07 FF 00 08 F4  RoomCannons3 	db $FF,$00,$08,$F4,$F4,$01,$09,$00,$00,$90,$80,$90,$80,$90,$80,$90,$80
+189+  8B0B F4 01 09 00
+189+  8B0F 00 90 80 90
+189+  8B13 80 90 80 90
+189+  8B17 80
+190+  8B18 FF 00 0A A4  RoomCannons4 	db $FF,$00,$0A,$A4,$A4,$01,$09,$00,$00,$90,$80,$90,$80,$90,$80,$90,$80
+190+  8B1C A4 01 09 00
+190+  8B20 00 90 80 90
+190+  8B24 80 90 80 90
+190+  8B28 80
+191+  8B29 FF 00 0C A4  RoomCannons5 	db $FF,$00,$0C,$A4,$A4,$01,$09,$00,$00,$90,$80,$90,$80,$90,$80,$90,$80
+191+  8B2D A4 01 09 00
+191+  8B31 00 90 80 90
+191+  8B35 80 90 80 90
+191+  8B39 80
+192+  8B3A FF 00 0C A4  RoomCannons6 	db $FF,$00,$0C,$A4,$A4,$01,$09,$00,$00,$90,$80,$90,$80,$90,$80,$90,$80
+192+  8B3E A4 01 09 00
+192+  8B42 00 90 80 90
+192+  8B46 80 90 80 90
+192+  8B4A 80
+193+  8B4B
+194+  8B4B              	display "THISROOM Lasers =",/D,$
+195+  8B4B
+196+  8B4B              ;working examples
+197+  8B4B              ;RoomLasers1	db $FF,$FF,$09,$00,DIRD,$08,$70,$70,$40,$40,$0A,$0A
+198+  8B4B              ;RoomLasers2	db $00,$FF,$0B,$01,DIRD,$07,$70,$70,$40,$40,$0A,$0A
+199+  8B4B              ;RoomLasers3	db $FF,$FF,$0D,$03,DIRD,$08,$70,$70,$40,$40,$0A,$0A
+200+  8B4B              ;RoomLasers4	db $00,$FF,$09,$09,DIRR,$04,$70,$70,$70,$40,$0A,$0A
+201+  8B4B              ;RoomLasers5	db $FF,$00,$00,$00,DIRD,$00,$00,$00,$00,$00,$00,$00
+202+  8B4B              ;RoomLasers6	db $FF,$00,$00,$00,DIRD,$00,$00,$00,$00,$00,$00,$00
+203+  8B4B
+204+  8B4B
+205+  8B4B              ;x/y tile coordinate ( 0-15,0-11)
+206+  8B4B              	        ;   0    1  2    3  4    5   6   7   8   9   10  11 12 *6 = 72 Bytes per room
+207+  8B4B 00 FF 0C 00  RoomLasers1	db $00,$FF,$0C,$00,DIRD,$0A,$70,$70,$40,$40,$0A,$0A
+207+  8B4F 01 0A 70 70
+207+  8B53 40 40 0A 0A
+208+  8B57 FF FF 0B 01  RoomLasers2	db $FF,$FF,$0B,$01,DIRD,$07,$70,$70,$40,$40,$0A,$0A
+208+  8B5B 01 07 70 70
+208+  8B5F 40 40 0A 0A
+209+  8B63 FF FF 0D 03  RoomLasers3	db $FF,$FF,$0D,$03,DIRD,$08,$70,$70,$40,$40,$0A,$0A
+209+  8B67 01 08 70 70
+209+  8B6B 40 40 0A 0A
+210+  8B6F FF FF 09 09  RoomLasers4	db $FF,$FF,$09,$09,DIRR,$04,$70,$70,$70,$40,$0A,$0A
+210+  8B73 03 04 70 70
+210+  8B77 70 40 0A 0A
+211+  8B7B FF 00 00 00  RoomLasers5	db $FF,$00,$00,$00,DIRD,$00,$00,$00,$00,$00,$00,$00
+211+  8B7F 01 00 00 00
+211+  8B83 00 00 00 00
+212+  8B87 FF 00 00 00  RoomLasers6	db $FF,$00,$00,$00,DIRD,$00,$00,$00,$00,$00,$00,$00
+212+  8B8B 01 00 00 00
+212+  8B8F 00 00 00 00
+213+  8B93
+214+  8B93              	display "THISROOM Locks =",/D,$
+215+  8B93 00 00 00 00  RoomLock1 	        db $00,$00,$00,$00,$00,$00
+215+  8B97 00 00
+216+  8B99 00 00 00 00  RoomLock2 	        db $00,$00,$00,$00,$00,$00
+216+  8B9D 00 00
+217+  8B9F 00 00 00 00  RoomLock3 	        db $00,$00,$00,$00,$00,$00
+217+  8BA3 00 00
+218+  8BA5 00 00 00 00  RoomLock4 	        db $00,$00,$00,$00,$00,$00
+218+  8BA9 00 00
+219+  8BAB              	display "THISROOM Conveyors =",/D,$
+220+  8BAB 00 00 00 00  RoomConveyer1	db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+220+  8BAF 00 00 00 00
+220+  8BB3 00 00 00 00
+220+  8BB7 00 00 00 00
+220+  8BBB 00
+221+  8BBC 00 00 00 00  RoomConveyer2	db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+221+  8BC0 00 00 00 00
+221+  8BC4 00 00 00 00
+221+  8BC8 00 00 00 00
+221+  8BCC 00
+222+  8BCD 00 00 00 00  RoomConveyer3	db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+222+  8BD1 00 00 00 00
+222+  8BD5 00 00 00 00
+222+  8BD9 00 00 00 00
+222+  8BDD 00
+223+  8BDE 00 00 00 00  RoomConveyer4	db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+223+  8BE2 00 00 00 00
+223+  8BE6 00 00 00 00
+223+  8BEA 00 00 00 00
+223+  8BEE 00
+224+  8BEF
+225+  8BEF 00 00 00 00  RoomBanana1 	        db $00,$00,$00,$00,$00,$00
+225+  8BF3 00 00
+226+  8BF5 00 00 00 00  RoomBanana2 	        db $00,$00,$00,$00,$00,$00
+226+  8BF9 00 00
+227+  8BFB 00 00 00 00  RoomBanana3 	        db $00,$00,$00,$00,$00,$00
+227+  8BFF 00 00
+228+  8C01 00 00 00 00  RoomBanana4 	        db $00,$00,$00,$00,$00,$00
+228+  8C05 00 00
+229+  8C07 00 00 00 00  RoomBanana5 	        db $00,$00,$00,$00,$00,$00
+229+  8C0B 00 00
+230+  8C0D 00 00 00 00  RoomBanana6 	        db $00,$00,$00,$00,$00,$00
+230+  8C11 00 00
+231+  8C13 00 00 00 00  RoomBanana7 	        db $00,$00,$00,$00,$00,$00
+231+  8C17 00 00
+232+  8C19 00 00 00 00  RoomBanana8 	        db $00,$00,$00,$00,$00,$00
+232+  8C1D 00 00
+233+  8C1F              	display "THISROOM END =",/D,$
+234+  8C1F              	display "THISROOM END =",$
+235+  8C1F 7F 7F 7F 7F  BLANKLINE2		db $7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F,$7F
+235+  8C23 7F 7F 7F 7F
+235+  8C27 7F 7F 7F 7F
+235+  8C2B 7F 7F 7F 7F
+236+  8C2F
+237+  8C2F              	display "Player World x,y =",$
+238+  8C2F 00           player_world_x		db 0
+239+  8C30 00           player_world_y		db 0
+240+  8C31              	display "Player World x,y col,row =",$
+241+  8C31 00           player_world_x_col	db 0 ; center of player in col
+242+  8C32 00           player_world_y_row	db 0 ; center of player in row
+243+  8C33
+244+  8C33              	display "SCREEN SPRITES =",$
+245+  8C33
+246+  8C33              ;UNICYCLE = 99
+247+  8C33              ;SAUCER = 4
+248+  8C33              ;JETMAN = 8
+249+  8C33              ;HELLI = 12
+250+  8C33              ;FISH = 16
+251+  8C33              ;DUCK = 20
+252+  8C33              ;EXTRA1 = 24
+253+  8C33              ;EXTRA2 = 28
+254+  8C33
+255+  8C33
+256+  8C33              UNICYCLE = 50
+257+  8C33              SAUCER = 60
+258+  8C33              JETMAN =100
+259+  8C33              HELLI = 130
+260+  8C33              FISH = 70
+261+  8C33              DUCK = 90
+262+  8C33              EXTRA1 = 50
+263+  8C33              EXTRA2 = 60
+264+  8C33
+265+  8C33
+266+  8C33
+267+  8C33
+268+  8C33              spriteMaps
+269+  8C33              	;rm1
+270+  8C33 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+270+  8C37 3C 3C 3C 3C
+271+  8C3B              	;rm2
+272+  8C3B 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+272+  8C3F 3C 3C 3C 3C
+273+  8C43              	;rm3
+274+  8C43 5A 3C 3C 3C  	db DUCK,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+274+  8C47 3C 3C 3C 3C
+275+  8C4B              	;rm4
+276+  8C4B 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+276+  8C4F 3C 3C 3C 3C
+277+  8C53              	;rm5
+278+  8C53 32 32 3C 3C  	db UNICYCLE,UNICYCLE,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+278+  8C57 3C 3C 3C 3C
+279+  8C5B              	;rm6
+280+  8C5B 32 32 3C 3C  	db UNICYCLE,UNICYCLE,SAUCER,SAUCER,SAUCER,FISH,FISH,SAUCER
+280+  8C5F 3C 46 46 3C
+281+  8C63              	;rm7
+282+  8C63 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+282+  8C67 3C 3C 3C 3C
+283+  8C6B              	;rm8
+284+  8C6B 32 32 32 3C  	db UNICYCLE,UNICYCLE,UNICYCLE,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+284+  8C6F 3C 3C 3C 3C
+285+  8C73              	;rm9
+286+  8C73 3C 32 3C 3C  	db SAUCER,UNICYCLE,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+286+  8C77 3C 3C 3C 3C
+287+  8C7B              	;rm10
+288+  8C7B 64 64 64 64  	db JETMAN,JETMAN,JETMAN,JETMAN,SAUCER,SAUCER,SAUCER,SAUCER
+288+  8C7F 3C 3C 3C 3C
+289+  8C83              	;rm11
+290+  8C83 64 3C 3C 3C  	db JETMAN,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+290+  8C87 3C 3C 3C 3C
+291+  8C8B              	;rm12
+292+  8C8B 3C 3C 5A 5A  	db SAUCER,SAUCER,DUCK,DUCK,SAUCER,SAUCER,SAUCER,SAUCER
+292+  8C8F 3C 3C 3C 3C
+293+  8C93              	;rm13
+294+  8C93 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+294+  8C97 3C 3C 3C 3C
+295+  8C9B              	;rm14
+296+  8C9B 64 64 32 32  	db JETMAN,JETMAN,UNICYCLE,UNICYCLE,SAUCER,SAUCER,DUCK,SAUCER
+296+  8C9F 3C 3C 5A 3C
+297+  8CA3              	;rm15
+298+  8CA3 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+298+  8CA7 3C 3C 3C 3C
+299+  8CAB              	;rm16
+300+  8CAB 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+300+  8CAF 3C 3C 3C 3C
+301+  8CB3              	;rm17
+302+  8CB3 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+302+  8CB7 3C 3C 3C 3C
+303+  8CBB              	;rm18
+304+  8CBB 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+304+  8CBF 3C 3C 3C 3C
+305+  8CC3              	;rm19
+306+  8CC3 3C 3C 3C 3C  	db SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+306+  8CC7 3C 3C 3C 3C
+307+  8CCB              	;rm20
+308+  8CCB 5A 5A 5A 5A  	db DUCK,DUCK,DUCK,DUCK,SAUCER,SAUCER,SAUCER,SAUCER
+308+  8CCF 3C 3C 3C 3C
+309+  8CD3              	;rm21
+310+  8CD3 5A 5A 3C 3C  	db DUCK,DUCK,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER,SAUCER
+310+  8CD7 3C 3C 3C 3C
+311+  8CDB              	;rm22
+312+  8CDB
+313+  8CDB
+314+  8CDB
+315+  8CDB
+316+  8CDB 00           baddiesFrameClock db 0
+317+  8CDC
+318+  8CDC 00           useJoystick db 0
+319+  8CDD
+320+  8CDD
+321+  8CDD              ;memory pageing
+322+  8CDD 00           mem1 	db 0
+323+  8CDE 00           mem2 	db 0
+324+  8CDF 00           mb1 	db 0
+325+  8CE0 00           mb2 	db 0
+326+  8CE1
+327+  8CE1
+328+  8CE1              ;currentTrackBank db TRACK1BANK
+329+  8CE1
+330+  8CE1 00           dummyEOF db 0
+331+  8CE2
+332+  8CE2
+# file closed: variables.asm
+100   8CE2              CharsetULA	incbin "Graphics/Font.udg"
+101   8EEA
+102   8EEA              Initialise
+103   8EEA CD 51 84     	call InitialiseInterrupts
+104   8EED              	Set28mhz
+104   8EED 3E 03       >		ld a,%11
+104   8EEF             >		NEXTREG_A TURBO_CONTROL_REGISTER
+104   8EEF ED 92       >	dw $92ED
+104   8EF1 07          >	db TURBO_CONTROL_REGISTER
+105   8EF2              	DisableContention
+105   8EF2 3E 08       >		ld a,PERIPHERAL_3_REGISTER
+105   8EF4 01 3B 24    >		ld bc,NEXTREG_REGISTER_SELECT_PORT
+105   8EF7 ED 79       >		out (c),a
+105   8EF9 04          >		inc b
+105   8EFA ED 78       >		in a,(c)
+105   8EFC E6 BF       >		and %10111111
+105   8EFE F6 40       > or %01000000
+105   8F00 ED 79       >		out (c),a
+106   8F02              ;	EnableSpecDrum
+107   8F02              ;	TurbosoundOn
+108   8F02              ;	call SetSpriteLockPort
+109   8F02
+110   8F02 ED 91 15 11  	nextreg SPRITE_LAYER_CONTROL_REGISTER, GRAPHIC_PRIORITIES_USL + GRAPHIC_SPRITES_VISIBLE 	; order ULA/SPRITES/LAYER2
+111   8F06              	ClearULA				; clear ula
+111   8F06 21 00 40    >		ld hl,ZX_SCREEN
+111   8F09 11 01 40    >		ld de,ZX_SCREEN + 1
+111   8F0C 01 00 18    >		ld bc,$1800
+111   8F0F 75          >		ld (hl),l
+111   8F10 CD 26 80    >		call TransferDMA
+112   8F13 3E E3            ld a,$e3
+112   8F15 CD 5E 85      call Cls256
+113   8F18
+114   8F18 3E 47        	ld a,WHITE + A_BRIGHT + P_BLACK
+114   8F1A               ClearAttributes_A
+114   8F1A 21 00 58    >        	ld hl,ZX_ATTRIB
+114   8F1D 11 01 58    >        	ld de,ZX_ATTRIB + 1
+114   8F20 01 FF 02    >		ld bc,$2ff
+114   8F23 77          >		ld (hl),a
+114   8F24 CD 26 80    >		call TransferDMA
+115   8F27 3E 00        	ld a,BLACK
+115   8F29               SetBorder			; set border to black
+115   8F29 D3 FE       >		out (254),a
+116   8F2B
+117   8F2B              	;xor a:call SetTileMap
+118   8F2B              	;call SetInitialPalette
+119   8F2B
+120   8F2B              ;	call AllSpritesOff			; turn all sprites off
+121   8F2B
+122   8F2B CD 16 80     	call GetcurrentHz
+123   8F2E              ;	call ShowSprite16x16
+124   8F2E
+125   8F2E CD 35 85     	call Layer2Enable
+126   8F31
+127   8F31
+128   8F31              mainloop
+129   8F31 21 53 8F         ld hl, key_scan     ; Address of the key scan routine
+130   8F34 06 07            ld b, 7             ; Number of colors to cycle through
+131   8F36
+132   8F36              next_color:
+133   8F36 7E               ld a, (hl)          ; Load border color from table
+134   8F37                  SetBorder        ; Set border color
+134   8F37 D3 FE       >		out (254),a
+135   8F39 23               inc hl              ; Move to next color in the table
+136   8F3A 10 FA            djnz next_color     ; Loop through all 7 colors
+137   8F3C
+138   8F3C CD 4A 8F         call key_pressed    ; Check if a key has been pressed
+139   8F3F 28 F0            jr z, mainloop         ; If no key pressed, repeat
+140   8F41 FD 00        	break
+141   8F43 CD 3E 87     	call InitRoom
+142   8F46 C3 31 8F     	jp mainloop
+143   8F49
+144   8F49 C9               ret                 ; Return from program
+145   8F4A
+146   8F4A              ; Check if any key is pressed
+147   8F4A              key_pressed:
+148   8F4A 01 FE FE         ld bc, 0xFEFE       ; Prepare for reading keyboard
+149   8F4D ED 78            in a, (c)           ; Read keyboard port
+150   8F4F 2F               cpl                 ; Complement the result
+151   8F50 E6 1F            and 0x1F            ; Mask out relevant bits
+152   8F52 C9               ret                 ; Return, zero flag is set if no key is pressed
+153   8F53
+154   8F53              ; Data: Border color values (classic ZX Spectrum colors)
+155   8F53              key_scan:
+156   8F53 00 01 02 03      db 0, 1, 2, 3, 4, 5, 6
+156   8F57 04 05 06
+157   8F5A
+158   8F5A              	SAVENEX OPEN "./Game/MonkeyMcGee2025.nex",start,StackSpace,5;
+159   8F5A                  SAVENEX CFG 4, 1, 0, 1      ; green border, file handle in BC, reset NextRegs, 2MB required
+160   8F5A                  SAVENEX BAR 1, $E0, 255, 25  ; do load bar, red colour, start/load delays 50/25 frames
+161   8F5A                  SAVENEX SCREEN BMP "./assets/3guys.bmp"
+162   8F5A                  ;SAVENEX BANK 5,2,0
+163   8F5A                  SAVENEX AUTO
+164   8F5A                  SAVENEX CLOSE
+165   8F5A
 # file closed: main.asm

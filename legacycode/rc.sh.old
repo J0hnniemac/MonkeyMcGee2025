@@ -1,0 +1,6 @@
+#!/bin/bash
+rm ./MonkeyMcGee.sna
+clear
+wine sjasmplus.exe Main.asm
+./NexC  mmNex.txt MonkeyMcGee.nex
+wine CSpect.exe -w3 -brk -zxnext MonkeyMcGee.nex

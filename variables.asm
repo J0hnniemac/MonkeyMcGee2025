@@ -1,6 +1,6 @@
 ;variables
-
-
+;currentRoom db STARTROOM
+;
 MusicOn 	db 1
 SFXOnNEW 		db 1	
 
@@ -325,7 +325,7 @@ mb1 	db 0
 mb2 	db 0
 
 
-currentTrackBank db TRACK1BANK	
+;currentTrackBank db TRACK1BANK	
 
 dummyEOF db 0
 

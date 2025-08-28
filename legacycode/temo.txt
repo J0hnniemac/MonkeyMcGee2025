@@ -1,0 +1,152 @@
+               ld ix,screenflipTimer
+               ld a,(ix+1)
+               dec a
+               ld (ix+1), a
+               cp 0
+               ;BREAK
+               jp nz, _titleLoop
+
+               ld a,(ix+0)
+               dec a
+               ld (ix+0), a
+               cp 0
+               jp nz, _titleLoop
+               ; reset screenflipTimer
+               ld a, 1
+               ld (ix+0),a
+
+.nextScreen
+               ld (hl),a
+
+               ld hl,currScreen
+               ld a,(hl)
+               cp 1
+               jp z, .screenB
+.screenA
+                ld a,1
+                ld (hl),a
+
+
+screenB
+                ld a,0
+                ld (hl),a
+
+                ld a, B_MENU_0
+                call loadBMPFromBank
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ld a,(previousRoom)
+  cp 2
+
+  jp nz, .notRoom2
+  ;BREAK
+
+  
+  ld a,(player_world_y)
+  
+  cp 32
+
+  jp nc,  .standardRoom
+  ld hl, MMGamePosition+1
+  ld (hl),a ; key y POS
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+
+  
+  ld hl, MMGamePosition
+  ld (hl),4 ; key x POS
+  
+
+
+  jp .savepos
+
+
+
+.notRoom2
+
+ ld a,(previousRoom)
+  cp 3
+
+  jp nz, .notRoom3
+  ;BREAK
+
+  
+  ld a,(player_world_y)
+  
+  cp 32
+
+  jp nc,  .standardRoom
+  ld hl, MMGamePosition+1
+  ld (hl),a ; key y POS
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+  inc (hl)
+
+  ld hl, MMGamePosition
+  ld (hl),248 ; key y POS
+  
+
+
+  jp .savepos
+.notRoom3
+
+
+
+
+t1.spr,23,C000
+t2.spr,23,E000
+t3.spr,24,C000
+t4.spr,24,E000
+t5.spr,25,C000
+t6.spr,25,E000
+t7.spr,26,C000
+t8.spr,26,E000
+
+
+
+
+
+
+
+                Amazing that on the mac, using wine to run cspect I have a bluetooth wireless PS3 controller and it is registering inside cspect
